@@ -149,3 +149,14 @@ test("Stair ascent and descent meet at both landings, reverse exactly, and requi
   m.floors[1].find((q) => q.type === "Stairs")!.x += 1;
   assert.equal(stairPair(m, 0, 1), undefined);
 });
+
+test("At the turn, the camera looks toward the next flight and down at the steps", () => {
+  const m = candidates({ ...base, floors: 2, stairs: true })[0];
+  const r = stairPair(m, 0, 1)!.start;
+  for (const down of [true, false]) {
+    const pose = stairPose(r, 0.4, down);
+    assert.ok(pose.pitch < -0.8);
+    assert.ok(pose.yaw * (down ? 1 : -1) > 0.8);
+    assert.ok(Math.abs(stairPose(r, 1, down).pitch + 0.2) < 0.001);
+  }
+});

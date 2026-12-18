@@ -42,6 +42,11 @@ export function stairPose(r: Room, fraction: number, down = false) {
     Math.max(0, 1 - t, t - 23) * 0.95 -
     Math.sin(Math.PI * u) * 1.35;
   const height = steps * riser + 0.035 * Math.sin(2 * Math.PI * steps);
+  // Look toward the landing before the feet reach the end of the flight.
+  const look = Math.max(0, Math.min(1, (fraction - 0.29) / 0.32));
+  const heading = look * look * (3 - 2 * look);
+  const tilt = down ? 0.88 : 0.48;
+  const glance = Math.sin(Math.PI * look);
   // Turn across the final landing before the front wall fills the view.
   const finalTurn = Math.max(0, Math.min(1, (fraction - 0.89) / 0.11));
   const ease = finalTurn * finalTurn * (3 - 2 * finalTurn);
@@ -49,13 +54,7 @@ export function stairPose(r: Room, fraction: number, down = false) {
     x: px,
     z: pz,
     height,
-    yaw:
-      -Math.PI * turn +
-      (down ? Math.PI : 0) +
-      (down ? 1 : -1) * (Math.PI - 1.2) * ease,
-    pitch:
-      (down ? -0.56 : -0.14) * (1 - ease) -
-      0.2 * ease +
-      0.11 * Math.sin(Math.PI * u),
+    yaw: (down ? 1 : -1) * (Math.PI * heading + (Math.PI - 1.2) * ease),
+    pitch: -(tilt + (0.94 - tilt) * glance) * (1 - ease) - 0.2 * ease,
   };
 }

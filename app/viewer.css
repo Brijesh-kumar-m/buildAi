@@ -686,3 +686,7 @@ body:has(.mStage.expanded) {
     gap: 10px;
   }
 }
+
+.mStage:has(.stairTour input) .mFrame :is(.mHint, .mFloat, .mBadge, .mPicked) {
+  display: none;
+}
