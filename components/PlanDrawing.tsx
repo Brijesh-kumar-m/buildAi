@@ -1,3 +1,4 @@
+import { outline } from "../domain/parcel";
 import { useId, useRef, type PointerEvent } from "react";
 import { Furniture } from "./Furniture";
 import {
@@ -268,7 +269,13 @@ export type DrawProps = {
   floor: number;
   hi: boolean;
   selected?: string;
+  trace?: (x: number, y: number) => void;
+  origin?: { x: number; y: number };
+  hideLines?: boolean;
   miniature?: boolean;
+  grid?: number;
+  showNames?: boolean;
+  showDims?: boolean;
   furniture?: boolean;
   onSelect?: (id: string) => void;
   onWall?: (side: Side, delta: number, commit: boolean) => void;
@@ -278,7 +285,13 @@ export default function PlanDrawing({
   floor,
   hi,
   selected,
+  trace,
+  origin,
+  hideLines,
   miniature = false,
+  grid = 0.25,
+  showDims = true,
+  showNames = true,
   furniture = true,
   onSelect,
   onWall,
@@ -322,7 +335,7 @@ export default function PlanDrawing({
     const { side, x, y, unit } = drag.current;
     const delta = (horizontal(side) ? e.clientY - y : e.clientX - x) / unit;
     if (commit) drag.current = null;
-    onWall?.(side, Math.round(delta * 4) / 4, commit);
+    onWall?.(side, fmt(Math.round(delta / grid) * grid), commit);
   };
   const label = hi ? "सड़क" : "ROAD";
   const road =
@@ -400,12 +413,9 @@ export default function PlanDrawing({
           fill="white"
         />
         <polygon
-          points={[
-            (b.taper ?? 0) / 2 + ",0",
-            W - (b.taper ?? 0) / 2 + ",0",
-            W + "," + H,
-            "0," + H,
-          ].join(" ")}
+          points={outline(b)
+            .map((p) => p.x + "," + p.y)
+            .join(" ")}
           fill={"url(#" + id + "hatch)"}
           stroke="#7c9399"
           strokeDasharray=".5 .34"
@@ -489,6 +499,7 @@ export default function PlanDrawing({
           );
         })}
         {!miniature &&
+          showNames &&
           rooms.map((r) => (
             <Label
               key={r.id}
@@ -498,7 +509,7 @@ export default function PlanDrawing({
               active={selected === r.id}
             />
           ))}
-        {!miniature && <Dimensions model={m} floor={floor} u={u} />}
+        {!miniature && showDims && <Dimensions model={m} floor={floor} u={u} />}
         {entryX !== undefined && floor === 0 && (
           <g
             data-layer="entry"
@@ -665,6 +676,84 @@ export default function PlanDrawing({
             </g>
           );
         })}
+      {!hideLines && (
+        <g pointerEvents="none">
+          {m.lines
+            ?.filter((l) => l.floor === floor)
+            .map(({ a, b, layer }, i) => {
+              const color = {
+                GUIDE: "#7147a0",
+                POWER: "#b6371e",
+                WATER: "#0064af",
+                MEASURE: "#006b50",
+              }[layer];
+              return (
+                <g key={i} data-layer={layer}>
+                  <line
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke={color}
+                    strokeWidth={0.19 * u}
+                    strokeDasharray={layer === "GUIDE" ? ".45 .2" : undefined}
+                  />
+                  {[a, b].map((q, k) => (
+                    <circle
+                      key={k}
+                      cx={q.x}
+                      cy={q.y}
+                      r={0.23 * u}
+                      fill={color}
+                    />
+                  ))}
+                  {layer === "MEASURE" && (
+                    <text
+                      x={(a.x + b.x) / 2}
+                      y={(a.y + b.y) / 2 - 0.26 * u}
+                      fontSize={0.84 * u}
+                      textAnchor="middle"
+                      stroke="white"
+                      strokeWidth={0.25 * u}
+                      paintOrder="stroke"
+                      fill={color}
+                    >
+                      {fmt(Math.hypot(b.x - a.x, b.y - a.y))} ft
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+        </g>
+      )}
+      {trace && (
+        <rect
+          data-tool="trace"
+          x={0}
+          y={0}
+          width={W}
+          height={H}
+          fill="#097c6110"
+          style={{ cursor: "crosshair" }}
+          onClick={(e) => {
+            const t = e.currentTarget.getScreenCTM();
+            if (!t) return;
+            const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+              t.inverse(),
+            );
+            trace(q.x, q.y);
+          }}
+        />
+      )}
+      {trace && origin && (
+        <circle
+          pointerEvents="none"
+          cx={origin.x}
+          cy={origin.y}
+          r={u * 0.48}
+          fill="#dd6c00"
+        />
+      )}
     </svg>
   );
 }

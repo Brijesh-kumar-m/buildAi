@@ -1,3 +1,7 @@
+import type { DraftLine } from "../domain/plan";
+import { outline, type Point } from "../domain/parcel";
+import { Survey, Align } from "./Survey";
+import { validParcel } from "../domain/parcel";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -149,7 +153,7 @@ function BriefForm({
   initial: Brief;
   apply: (b: Brief, options: Building[]) => void;
 }) {
-  const { l, v } = useApp();
+  const { l, v, hi } = useApp();
   const [b, set] = useState<Brief>({ ...initial, taper: initial.taper ?? 0 }),
     [text, write] = useState(""),
     [message, msg] = useState(""),
@@ -177,6 +181,8 @@ function BriefForm({
   }
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (b.boundary && !validParcel(b))
+      return fail(l("Check the plot corners.", "प्लॉट के कोने और माप जाँचें।"));
     if (!briefSchema.safeParse(b).success)
       return fail(
         l(
@@ -276,7 +282,7 @@ function BriefForm({
       )}
       <form onSubmit={submit} className="planBrief">
         <div className="briefGrid">
-          {numeric("width", l("Front width (ft)", "चौड़ाई (फुट)"), 12, 150)}
+          {numeric("width", l("Overall width (ft)", "चौड़ाई (फुट)"), 12, 150)}
           {numeric("depth", l("Depth (ft)", "लंबाई (फुट)"), 15)}
           <Select
             label={l("Road faces", "सड़क की दिशा")}
@@ -310,17 +316,19 @@ function BriefForm({
             "खाली जगह फुट में · सड़क से प्लॉट को देखते हुए",
           )}
         </div>
+        <Survey b={b} set={set} hi={hi} />
         <div className="margins">
-          {numeric(
-            "taper",
-            l(
-              "Rear narrower by (ft) · centered",
-              "पीछे कितने फुट कम हैं? दोनों ओर बराबर",
-            ),
-            0,
-            100,
-            0.02,
-          )}
+          {!b.boundary &&
+            numeric(
+              "taper",
+              l(
+                "Rear narrower by (ft) · centered",
+                "पीछे कितने फुट कम हैं? दोनों ओर बराबर",
+              ),
+              0,
+              100,
+              0.02,
+            )}
           {b.taper ? (
             <small>
               पीछे की चौड़ाई {b.width - b.taper} फुट। तिरछे किनारे खाली रहेंगे।
@@ -333,8 +341,8 @@ function BriefForm({
         </div>
         <p className="hint">
           {l(
-            "Generates a rectangular concept with the street at the bottom. Setbacks start at zero. Changes apply to this plan only.",
-            "आयताकार प्लॉट में सड़क नीचे दिखाई जाती है। खाली जगह शुरू में शून्य है। बदलाव इस नक्शे तक सीमित रहेंगे।",
+            "Road below. Rooms fit a rectangle inside the boundary. Verify road access and local setbacks.",
+            "सड़क नीचे है। कमरे सीमा के अंदर आयत में बनते हैं। सड़क तक रास्ता और नियम के हिसाब से खाली जगह जाँचें।",
           )}
         </p>
         {(p.setbacks ||
@@ -876,6 +884,13 @@ export default function Studio({ p }: { p: Project }) {
     [floor, F] = useState(0),
     [selected, choose] = useState(""),
     [modal, setModal] = useState<Local>(null);
+  const [tool, drawTool] = useState<DraftLine["layer"] | "">(""),
+    [origin, anchor] = useState<Point>(),
+    [ortho, axis] = useState(false),
+    [hideLines, hide] = useState(false);
+  const [grid, setGrid] = useState(0.25),
+    [dims, setDims] = useState(true),
+    [names, setNames] = useState(true);
   const [zoom, Z] = useState(1),
     [furnish, decorate] = useState(true),
     [warning, warn] = useState(""),
@@ -934,6 +949,8 @@ export default function Studio({ p }: { p: Project }) {
     warn("");
   }
   function level(index: number) {
+    drawTool("");
+    anchor(undefined);
     clear();
     F(index);
     Z(1);
@@ -1040,6 +1057,56 @@ export default function Studio({ p }: { p: Project }) {
     setModel(last);
     setDirty(true);
     clear();
+  }
+  function trace(x: number, y: number) {
+    if (!tool || !model || locked) return;
+    const pts = [
+      ...outline(model.brief),
+      ...model.floors[floor].flatMap((r) => [
+        { x: r.x, y: r.y },
+        { x: r.x + r.w, y: r.y },
+        { x: r.x, y: r.y + r.h },
+        { x: r.x + r.w, y: r.y + r.h },
+      ]),
+      ...(model.lines ?? [])
+        .filter((l) => l.floor === floor)
+        .flatMap((l) => [l.a, l.b]),
+    ];
+    const dist = (p: Point) => Math.hypot(x - p.x, y - p.y);
+    const nearest = pts.sort((a, b) => dist(a) - dist(b))[0];
+    const snap = (v: number, max: number) =>
+      Math.min(
+        max,
+        Math.max(0, Math.round(Math.round(v / grid) * grid * 100) / 100),
+      );
+    const q =
+      dist(nearest) < 0.38
+        ? {
+            x: Math.round(nearest.x * 100) / 100,
+            y: Math.round(nearest.y * 100) / 100,
+          }
+        : { x: snap(x, model.brief.width), y: snap(y, model.brief.depth) };
+    if (!origin) {
+      anchor(q);
+      return;
+    }
+    if (ortho) {
+      if (Math.abs(q.x - origin.x) > Math.abs(q.y - origin.y)) q.y = origin.y;
+      else q.x = origin.x;
+    }
+    if (
+      commit(
+        {
+          ...model,
+          lines: [
+            ...(model.lines ?? []),
+            { floor, layer: tool, a: origin, b: q },
+          ],
+        },
+        "",
+      )
+    )
+      anchor(undefined);
   }
   function wall(side: Side, d: number, final: boolean) {
     if (!model || locked) return;
@@ -1358,8 +1425,8 @@ export default function Studio({ p }: { p: Project }) {
             </h2>
             <p>
               {l(
-                "Check the dimensions, setbacks and number of rooms. Irregular sites need a measured rectangular area.",
-                "प्लॉट का माप, खाली जगह और कमरों की संख्या जाँचें। अनियमित प्लॉट में पहले आयताकार हिस्सा नापें।",
+                "Check the dimensions, setbacks and number of rooms. Mark the corners for irregular sites.",
+                "प्लॉट का माप, खाली जगह और कमरों की संख्या जाँचें। टेढ़े प्लॉट के लिए कोने दर्ज करें।",
               )}
             </p>
             <button
@@ -1538,6 +1605,168 @@ export default function Studio({ p }: { p: Project }) {
                     {tip(l("Fit", "पूरा दिखाएँ"), <Maximize />, () => zoomTo(1))}
                   </div>
                 </div>
+                <details
+                  className="timeAdvice cadTools"
+                  onToggle={(e) => {
+                    if (!e.currentTarget.open) {
+                      drawTool("");
+                      anchor(undefined);
+                    }
+                  }}
+                >
+                  <summary>
+                    {l(
+                      "CAD · snap, layers and alignment",
+                      "CAD · ग्रिड, माप और दीवार मिलाएँ",
+                    )}
+                  </summary>
+                  <div className="buildStack">
+                    <label className="field">
+                      {l("Drag step in feet", "खिसकाने का अंतर (फुट)")}
+                      <select
+                        value={grid}
+                        onChange={(e) => setGrid(Number(e.target.value))}
+                      >
+                        {[1, 0.5, 0.25, 0.1, 0.01].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="chips">
+                      <button
+                        aria-pressed={dims}
+                        className={dims ? "selected" : ""}
+                        onClick={() => setDims(!dims)}
+                      >
+                        {l("Dimensions", "माप")}
+                      </button>
+                      <button
+                        aria-pressed={names}
+                        className={names ? "selected" : ""}
+                        onClick={() => setNames(!names)}
+                      >
+                        {l("Room labels", "नाम")}
+                      </button>
+                    </div>
+                    {!locked && (
+                      <>
+                        <label className="field">
+                          {l("Draw on plan", "नक्शे पर लाइन बनाएँ")}
+                          <select
+                            value={tool}
+                            onChange={(e) => {
+                              drawTool(
+                                e.target.value as DraftLine["layer"] | "",
+                              );
+                              anchor(undefined);
+                              hide(false);
+                            }}
+                          >
+                            <option value="">
+                              {l("Select rooms", "कमरा चुनें")}
+                            </option>
+                            <option value="MEASURE">
+                              {l("Measure", "दूरी नापें")}
+                            </option>
+                            <option value="GUIDE">
+                              {l("Guide", "गाइड लाइन")}
+                            </option>
+                            <option value="WATER">
+                              {l("Water", "पानी का पाइप")}
+                            </option>
+                            <option value="POWER">
+                              {l("Power", "बिजली का तार")}
+                            </option>
+                          </select>
+                        </label>
+                        {tool && (
+                          <>
+                            <label className="supplyCheck">
+                              <input
+                                type="checkbox"
+                                checked={ortho}
+                                onChange={(e) => axis(e.target.checked)}
+                              />
+                              {l(
+                                "Horizontal or vertical only",
+                                "सिर्फ़ सीधी या खड़ी लाइन",
+                              )}
+                            </label>
+                            <small>
+                              {origin
+                                ? l("Tap end", "अंत चुनें") +
+                                  " · " +
+                                  origin.x +
+                                  ", " +
+                                  origin.y
+                                : l(
+                                    "Tap start, then end. Lines are notes only. Recheck after edits.",
+                                    "पहले शुरुआत फिर अंत छुएँ। ये निशान हैं। दीवार बदलने पर दोबारा जाँचें।",
+                                  )}
+                            </small>
+                            <button
+                              className="btn"
+                              onClick={() => {
+                                drawTool("");
+                                anchor(undefined);
+                              }}
+                            >
+                              {l("Finish drawing", "लाइन बनाना बंद करें")}
+                            </button>
+                          </>
+                        )}
+                        {model.lines?.some((x) => x.floor === floor) && (
+                          <div className="chips">
+                            <button
+                              onClick={() => {
+                                hide(!hideLines);
+                                anchor(undefined);
+                                drawTool("");
+                              }}
+                            >
+                              {hideLines
+                                ? l("Show lines", "लाइन दिखाएँ")
+                                : l("Hide lines", "लाइन छिपाएँ")}
+                            </button>
+                            <button
+                              onClick={() => {
+                                const lines = model.lines!.slice();
+                                lines.splice(
+                                  lines.map((x) => x.floor).lastIndexOf(floor),
+                                  1,
+                                );
+                                commit({ ...model, lines });
+                                anchor(undefined);
+                              }}
+                            >
+                              {l("Remove last line", "आखिरी लाइन हटाएँ")}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {!locked &&
+                    !tool &&
+                    model.floors[floor].some((x) => x.id === selected) ? (
+                      <Align
+                        key={floor + selected}
+                        room={model.floors[floor].find(
+                          (x) => x.id === selected,
+                        )!}
+                        rooms={model.floors[floor]}
+                        hi={hi}
+                        wall={wall}
+                      />
+                    ) : (
+                      <small>
+                        {l(
+                          "Select a room to align a wall.",
+                          "दीवार मिलाने के लिए कमरा चुनें।",
+                        )}
+                      </small>
+                    )}
+                  </div>
+                </details>
                 <details className="timeAdvice">
                   <summary>
                     {l(
@@ -1624,6 +1853,12 @@ export default function Studio({ p }: { p: Project }) {
                   >
                     <PlanDrawing
                       model={currentModel!}
+                      trace={!locked && tool ? trace : undefined}
+                      origin={origin}
+                      hideLines={hideLines}
+                      grid={grid}
+                      showDims={dims}
+                      showNames={names}
                       floor={floor}
                       hi={hi}
                       furniture={furnish}

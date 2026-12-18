@@ -1,3 +1,5 @@
+import { stairFrame } from "../domain/stair";
+import { outline } from "../domain/parcel";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
@@ -19,6 +21,7 @@ type Scheme = (typeof finishes)[number];
 export const stackGap = (m: Building) =>
   Math.max(17, Math.min(42, m.brief.depth * 0.48 + 6));
 export type Settings = {
+  flight?: number;
   stack?: boolean;
   floor: number;
   outside: boolean;
@@ -751,12 +754,8 @@ function surface(p: Parts, f: number, r: Room, s: Scheme) {
 function stair(p: Parts, r: Room, f: number, cut: boolean, last: boolean) {
   const B = p.put;
   p.mark(f, r, "stairs");
-  const w = r.w - 0.76,
-    d = r.h - 0.68,
-    x = r.x + 0.38,
-    z = r.y + 0.34;
-  const riser = levelHeight / 18,
-    run = (d - 2.45) / 9;
+  const { w, d, x, z, riser, run } = stairFrame(r);
+  B(x + w / 2, z + d + 0.9, -0.16, w, 1.8, 0.16, "#d7baa0");
   const lower = last && f > 0;
   const scale = cut ? 0.39 : 1;
   const height = scale * levelHeight;
@@ -831,15 +830,38 @@ export function makeBuilding(model: Building, opts: Settings) {
     for (let x = 2; x < W - 1; x += 5)
       B(x, D + 4.4, -0.25, 2.4, 0.124, 0.024, "#ebe7db");
   } else B(W / 2, D / 2, -0.76, W + 0.33, D + 0.33, 0.33, "#9caba9");
+  if (model.brief.boundary || model.brief.taper) {
+    const points = outline(model.brief);
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      B(
+        (a.x + b.x) / 2,
+        (a.y + b.y) / 2,
+        out ? -0.105 : -0.425,
+        Math.hypot(b.x - a.x, b.y - a.y),
+        0.12,
+        0.055,
+        "#a04620",
+        "box",
+        Math.atan2(a.y - b.y, b.x - a.x),
+      );
+    });
+  }
+  const flight = opts.flight;
   model.floors.forEach((rooms, f) => {
-    if (!out && !opts.stack && f !== opts.floor) return;
-    p.offset = out ? levelHeight * f : opts.stack ? stackGap(model) * f : 0;
+    if (flight !== undefined) {
+      if (f !== flight && f !== flight + 1) return;
+      p.offset = (f - flight) * levelHeight;
+    } else {
+      if (!out && !opts.stack && f !== opts.floor) return;
+      p.offset = out ? levelHeight * f : opts.stack ? stackGap(model) * f : 0;
+    }
     if (opts.stack && f > 0) {
       p.hit = undefined;
       B(W / 2, D / 2, -0.76, W + 0.33, D + 0.33, 0.33, "#9caba9");
     }
     const parts = wallParts(model, f);
-    if (opts.roomId) {
+    if (opts.roomId && (flight === undefined || flight === f)) {
       // Illustrative garden outside the room camera, excluded from plans and quantities.
       B(W / 2, D / 2, -1, W + 105, D + 105, 0.2, "#94ad7a");
       for (const j of [-1, 1])
@@ -868,7 +890,11 @@ export function makeBuilding(model: Building, opts: Settings) {
     }
     for (const r of rooms) {
       const stairs = r.type === "Stairs";
-      if (!stairs || !f || (!out && (cut || f !== last)))
+      if (
+        !stairs ||
+        !f ||
+        (flight === undefined && !out && (cut || f !== last))
+      )
         surface(
           p,
           f,
@@ -876,7 +902,19 @@ export function makeBuilding(model: Building, opts: Settings) {
           finishes[opts.rooms?.[f + "_" + r.id] ?? opts.finish] ?? s,
         );
       if (stairs) {
-        if (!out || f < last || !last) stair(p, r, f, cut, f === last);
+        if (flight !== undefined && f === flight + 1) {
+          const { x, z, w, d } = stairFrame(r);
+          B(x + w / 2, z + d + 0.9, -0.16, w, 1.8, 0.16, "#d7baa0");
+          B(
+            x + w / 2,
+            z + (d + 1.8) / 2,
+            9.85,
+            w + 0.72,
+            d + 2.46,
+            0.14,
+            "#fff6e4",
+          );
+        } else if (!out || f < last || !last) stair(p, r, f, cut, f === last);
       } else if (
         opts.furniture &&
         (!out ||

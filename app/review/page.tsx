@@ -99,7 +99,7 @@ export default function Review() {
                 <PlanDrawing model={d.model} floor={floor} hi={hi} />
               </div>
             ) : mode === 1 ? (
-              <Client3D d={d} f={floor} />
+              <Client3D d={d} f={floor} level={F} hi={hi} />
             ) : (
               <Facade model={d.model} style={d.finish} />
             )}

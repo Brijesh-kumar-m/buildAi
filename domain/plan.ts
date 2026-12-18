@@ -1,3 +1,4 @@
+import { validParcel, envelope } from "./parcel";
 import { z } from "zod";
 import type { ProjectInput } from "./model";
 
@@ -53,27 +54,34 @@ export const directions = [
 ] as const;
 const distance = z.number().nonnegative().max(500).multipleOf(0.01);
 const count = z.number().int().min(0).max(12);
-export const briefSchema = z.object({
-  taper: z.number().min(0).max(100).optional(),
-  width: distance.min(12).max(150),
-  depth: distance.min(15).max(200),
-  floors: z.number().int().min(1).max(4),
-  beds: count,
-  baths: count,
-  road: z.enum(directions),
-  front: distance,
-  rear: distance,
-  left: distance,
-  right: distance,
-  parking: z.boolean(),
-  kitchen: z.boolean(),
-  dining: z.boolean(),
-  pooja: z.boolean(),
-  store: z.boolean(),
-  garden: z.boolean(),
-  balcony: z.boolean(),
-  stairs: z.boolean(),
-});
+export const briefSchema = z
+  .object({
+    boundary: z
+      .array(z.object({ x: distance, y: distance }))
+      .min(3)
+      .max(32)
+      .optional(),
+    taper: z.number().min(0).max(100).optional(),
+    width: distance.min(12).max(150),
+    depth: distance.min(15).max(200),
+    floors: z.number().int().min(1).max(4),
+    beds: count,
+    baths: count,
+    road: z.enum(directions),
+    front: distance,
+    rear: distance,
+    left: distance,
+    right: distance,
+    parking: z.boolean(),
+    kitchen: z.boolean(),
+    dining: z.boolean(),
+    pooja: z.boolean(),
+    store: z.boolean(),
+    garden: z.boolean(),
+    balcony: z.boolean(),
+    stairs: z.boolean(),
+  })
+  .refine(validParcel);
 export const roomSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/),
   type: z.enum(types),
@@ -86,7 +94,15 @@ export const roomSchema = z.object({
   door: z.number().min(0).max(1).optional(),
   window: z.enum(["auto", "off", "left", "right", "top", "bottom"]).optional(),
 });
+export const lineSchema = z.object({
+  floor: z.number().int().min(0).max(3),
+  layer: z.enum(["GUIDE", "WATER", "POWER", "MEASURE"]),
+  a: z.object({ x: distance, y: distance }),
+  b: z.object({ x: distance, y: distance }),
+});
+export type DraftLine = z.infer<typeof lineSchema>;
 export const buildingSchema = z.object({
+  lines: z.array(lineSchema).max(128).optional(),
   format: z.literal(1),
   brief: briefSchema,
   variant: z.number().int().min(0).max(2),
@@ -99,12 +115,15 @@ export type Rect = Pick<Room, "x" | "y" | "w" | "h">;
 export const fmt = (x: number) => Math.round(x * 100) / 100;
 export const endX = (r: Rect) => fmt(r.x + r.w),
   endY = (r: Rect) => fmt(r.y + r.h);
-export const box = (b: Brief): Rect => ({
-  x: fmt(b.left + (b.taper ?? 0) / 2),
-  y: b.rear,
-  w: fmt(b.width - b.left - b.right - (b.taper ?? 0)),
-  h: fmt(b.depth - b.rear - b.front),
-});
+export const box = (b: Brief): Rect =>
+  b.boundary
+    ? envelope(b)
+    : {
+        x: fmt(b.left + (b.taper ?? 0) / 2),
+        y: b.rear,
+        w: fmt(b.width - b.left - b.right - (b.taper ?? 0)),
+        h: fmt(b.depth - b.rear - b.front),
+      };
 export const exterior = (t: Space) =>
   ["Parking", "Garden", "Terrace", "Balcony"].includes(t);
 export function roomName(r: Room, hi: boolean) {
@@ -141,6 +160,17 @@ export function overlap(a: Rect, b: Rect) {
 }
 export function geometry(model: Building) {
   const bound = box(model.brief);
+  if (
+    model.lines?.some(
+      (l) =>
+        l.floor >= model.floors.length ||
+        [l.a, l.b].some(
+          (q) => q.x > model.brief.width || q.y > model.brief.depth,
+        ) ||
+        Math.hypot(l.a.x - l.b.x, l.a.y - l.b.y) < 0.01,
+    )
+  )
+    return "BOUND";
   if (model.floors.length !== model.brief.floors) return "FLOORS";
   for (const floor of model.floors) {
     if (

@@ -1,3 +1,4 @@
+import { StairTour } from "./StairTour";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowLeft,
@@ -155,9 +156,15 @@ export default function Viewer({
     i ? l("Floor ", "मंज़िल ") + i : l("Ground", "नीचे की मंज़िल");
   const interiors = (f: number) =>
     floors[f].filter((r) =>
-      ["Bedroom", "Dining", "Living", "Study", "Lounge", "Kitchen"].includes(
-        r.type,
-      ),
+      [
+        "Bedroom",
+        "Dining",
+        "Living",
+        "Study",
+        "Lounge",
+        "Kitchen",
+        "Stairs",
+      ].includes(r.type),
     );
   const tour = interiors(floor);
   const current = tour.find((r) => r.id === roomId);
@@ -456,6 +463,20 @@ export default function Viewer({
               </div>
             )}
           </div>
+          {ready && !failed && (
+            <StairTour
+              key={attempt}
+              scene={scene}
+              model={model}
+              hi={hi}
+              floor={floor}
+              arrive={(dest, id) => {
+                choose(dest);
+                setPan(false);
+                enter(id);
+              }}
+            />
+          )}
           {current && (
             <div className="crewButtons">
               <button className="btn" onClick={() => scene.current?.walk(-1.5)}>
@@ -503,7 +524,7 @@ export default function Viewer({
             <PhotoStudio
               key={p.id}
               projectId={p.id}
-              ready={ready && !failed}
+              ready={ready && !failed && current?.type !== "Stairs"}
               prepare={() => {
                 if (!current && !outside) {
                   if (interiors(hit?.floor ?? floor).length) visit();

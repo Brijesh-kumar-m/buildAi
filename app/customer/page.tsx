@@ -508,7 +508,16 @@ export default function Customer() {
                   </div>
                 </div>
               ) : tab === 1 ? (
-                <Customer3D d={d} f={floor} />
+                <Customer3D
+                  key={d.id}
+                  d={d}
+                  f={floor}
+                  level={(f) => {
+                    level(f);
+                    select(0);
+                  }}
+                  hi={hi}
+                />
               ) : tab === 2 ? (
                 <Facade model={d.model} style={d.finish} />
               ) : (

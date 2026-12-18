@@ -1,6 +1,23 @@
+import { StairTour } from "./StairTour";
+import type { createScene } from "./ModelScene";
 import { useEffect, useRef, useState } from "react";
 import { type ReviewData } from "../domain/scope";
-export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
+export default function Client3D({
+  d,
+  f,
+  level,
+  hi,
+}: {
+  d: ReviewData;
+  f: number;
+  level: (f: number) => void;
+  hi: boolean;
+}) {
+  const scene = useRef<ReturnType<typeof createScene>>(null);
+  const [landing, land] = useState<{ floor: number; id: string }>();
+  const roomId = landing?.floor === f ? landing.id : undefined;
+  const [ready, loaded] = useState(false);
+  const drawingKey = JSON.stringify([d.model, d.finish, d.rooms]);
   const ref = useRef<HTMLCanvasElement>(null);
   const [error, fail] = useState(false),
     [out, show] = useState(true),
@@ -20,6 +37,8 @@ export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
         );
         if (!s) return fail(true);
         dispose = s.dispose;
+        scene.current = s;
+        loaded(true);
         s.light(sun === 2, sun === 0);
         s.update({
           outside: out,
@@ -27,16 +46,18 @@ export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
           floor: f,
           finish: d.finish,
           furniture: true,
-          tall: false,
+          tall: !!roomId,
+          roomId,
           rooms: d.rooms,
         });
       })
       .catch(() => fail(true));
     return () => {
       closed = true;
+      scene.current = null;
       dispose?.();
     };
-  }, [stack, sun, out, d, f]);
+  }, [stack, sun, out, drawingKey, f, roomId]);
   return error ? (
     <p>WebGL 2 आवश्यक है · WebGL 2 required</p>
   ) : (
@@ -44,6 +65,7 @@ export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
       <button
         className="btn"
         onClick={() => {
+          land(undefined);
           show(!out);
           separate(false);
         }}
@@ -55,6 +77,7 @@ export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
           className="btn"
           aria-pressed={stack}
           onClick={() => {
+            land(undefined);
             separate(!stack);
             show(false);
           }}
@@ -75,6 +98,34 @@ export default function Client3D({ d, f }: { d: ReviewData; f: number }) {
       <div className="mFrame">
         <canvas ref={ref} />
       </div>
+      {ready && (
+        <StairTour
+          key={f + "-" + sun + out + stack + drawingKey}
+          scene={scene}
+          floor={f}
+          model={d.model}
+          hi={hi}
+          arrive={(dest, id) => {
+            show(false);
+            separate(false);
+            land({ floor: dest, id });
+            level(dest);
+          }}
+        />
+      )}
+      {roomId && (
+        <div className="crewButtons">
+          <button className="btn" onClick={() => scene.current?.walk(1)}>
+            ↑ {hi ? "आगे" : "Forward"}
+          </button>
+          <button className="btn" onClick={() => scene.current?.walk(-1)}>
+            ↓ {hi ? "पीछे" : "Back"}
+          </button>
+          <button className="btn" onClick={() => land(undefined)}>
+            {hi ? "ऊपर से देखें" : "Floor view"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

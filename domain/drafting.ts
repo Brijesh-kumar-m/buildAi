@@ -11,6 +11,7 @@ import {
   openings,
   roomName,
 } from "./plan";
+import { outline } from "./parcel";
 import { wallParts } from "./walls";
 
 export function measure(feet: number) {
@@ -63,6 +64,10 @@ export function cadFloor(m: Building, f: number) {
     ROOM: 7,
     STAIR: 8,
     NOTES: 2,
+    GUIDE: 8,
+    WATER: 5,
+    POWER: 1,
+    MEASURE: 3,
   };
   push(
     0,
@@ -183,7 +188,23 @@ export function cadFloor(m: Building, f: number) {
     line(layer, x + w, y + h, x, y + h);
     line(layer, x, y + h, x, y);
   }
-  rect("SITE", 0, 0, W, H);
+  for (const { floor, layer, a, b } of m.lines ?? [])
+    if (floor === f) {
+      line(layer, a.x, a.y, b.x, b.y);
+      if (layer === "MEASURE")
+        label(
+          layer,
+          (a.x + b.x) / 2,
+          (a.y + b.y) / 2,
+          fmt(Math.hypot(b.x - a.x, b.y - a.y)) + " ft",
+          0.55 * u,
+        );
+    }
+  const loop = outline(m.brief);
+  loop.forEach((p, i) => {
+    const q = loop[(i + 1) % loop.length];
+    line("SITE", p.x, p.y, q.x, q.y);
+  });
   for (const part of wallParts(m, f)) {
     const { x, z, alongX, length, kind } = part;
     if (kind === "door" || kind === "window") continue;

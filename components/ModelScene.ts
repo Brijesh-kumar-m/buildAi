@@ -1,3 +1,4 @@
+import { stairPair, stairPose } from "../domain/stair";
 import { canWalk } from "../domain/study";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -35,6 +36,10 @@ export function createScene(
   ceilingLight.visible = false;
   scene.add(ceilingLight);
   let inside = false;
+  let flightFrame = 0,
+    travelling = false,
+    arrival: { id: string; down: boolean } | undefined;
+  let resetTrip: (() => void) | undefined;
   function enterRoom() {
     if (!options) return;
     const r = model.floors[options.floor].find((r) => r.id === options?.roomId);
@@ -60,6 +65,13 @@ export function createScene(
       2.75,
       z + (bedroom ? 2 : d * (kitchen ? 0.21 : 0.42)),
     );
+    if (type === "Stairs") {
+      const down = arrival?.id === r.id ? arrival.down : !options.floor;
+      const pose = stairPose(r, 1, down);
+      eye.position.set(pose.x, 4.65, pose.z);
+      eye.rotation.set(-0.2, down ? -1.2 : 1.2, 0, "YXZ");
+    }
+    arrival = undefined;
     eye.fov = eye.aspect < 1 ? 87 : 68;
     eye.updateProjectionMatrix();
     ceilingLight.position.set(x + w * 0.49, 6.86, z + d * 0.5);
@@ -141,6 +153,7 @@ export function createScene(
   function fit(view: View) {
     if (!options) return;
     if (inside) {
+      if (travelling) return;
       enterRoom();
       return;
     }
@@ -229,8 +242,17 @@ export function createScene(
     }
   }
   function update(settings: Settings) {
+    if (travelling) {
+      cancelAnimationFrame(flightFrame);
+      travelling = false;
+      resetTrip?.();
+      resetTrip = undefined;
+    }
+
     const refit =
       !options ||
+      options.floor !== settings.floor ||
+      options.flight !== settings.flight ||
       options.stack !== settings.stack ||
       options.roomId !== settings.roomId ||
       options.outside !== settings.outside ||
@@ -299,7 +321,7 @@ export function createScene(
         : undefined;
   }
   function move(e: PointerEvent) {
-    if (!inside || !start || e.pointerId !== start.id) return;
+    if (travelling || !inside || !start || e.pointerId !== start.id) return;
     eye.rotation.y += (e.clientX - start.x) * 0.005;
     eye.rotation.x = T.MathUtils.clamp(
       eye.rotation.x + (e.clientY - start.y) * 0.005,
@@ -349,6 +371,7 @@ export function createScene(
   canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("wheel", wheel, { passive: false });
   function zoom(factor: number) {
+    if (travelling) return;
     if (inside) {
       eye.fov = T.MathUtils.clamp(eye.fov / factor, 35, 105);
       eye.updateProjectionMatrix();
@@ -364,7 +387,7 @@ export function createScene(
     draw();
   }
   function walk(step: number) {
-    if (!inside || !options) return;
+    if (travelling || !inside || !options) return;
     const v = eye.getWorldDirection(new T.Vector3());
     v.y = 0;
     v.normalize().multiplyScalar(step / 12);
@@ -377,6 +400,7 @@ export function createScene(
   }
   function keyWalk(e: KeyboardEvent) {
     if (
+      travelling ||
       !inside ||
       (e.target instanceof HTMLElement &&
         e.target.closest("input,select,textarea,dialog"))
@@ -457,7 +481,87 @@ export function createScene(
     link.click();
   }
   resize();
+  function climb(
+    to: number,
+    progress: (n: number) => void,
+    done: (id: string) => void,
+  ) {
+    if (!options || travelling) return;
+    const initial = options,
+      from = initial.floor,
+      pair = stairPair(model, from, to);
+    if (!pair) return;
+    const landingId = pair.end.id;
+    const down = from > to;
+    update({
+      ...initial,
+      stack: false,
+      tall: true,
+      outside: false,
+      flight: Math.min(from, to),
+      roomId: pair.start.id,
+    });
+    travelling = true;
+    resetTrip = () => progress(-1);
+    overlay.visible = false;
+    const pose = (n: number) => {
+      const p = stairPose(pair.start, n, down);
+      eye.position.set(p.x, p.height + 4.65, p.z);
+      eye.rotation.set(p.pitch, p.yaw, 0, "YXZ");
+      ceilingLight.position.copy(eye.position);
+      ceilingLight.position.y += 1.85;
+      draw();
+    };
+    let last = 0,
+      n = 0,
+      paused = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function seek(q: number) {
+      n = Math.max(0, Math.min(q, 1));
+      pose(n);
+      progress(n);
+      if (n >= 1) {
+        travelling = false;
+        cancelAnimationFrame(flightFrame);
+        resetTrip = undefined;
+        arrival = { id: landingId, down };
+        update({
+          ...initial,
+          outside: false,
+          stack: false,
+          tall: true,
+          roomId: landingId,
+          floor: to,
+        });
+        done(landingId);
+      }
+    }
+    function tick(now: number) {
+      if (!travelling || closed || paused) return;
+      seek(n + (last ? Math.min(125, now - last) : 0) / 7200);
+      last = now;
+      if (travelling) flightFrame = requestAnimationFrame(tick);
+    }
+    seek(0);
+    if (!paused) flightFrame = requestAnimationFrame(tick);
+    return {
+      paused,
+      seek(q: number) {
+        if (travelling) seek(q);
+      },
+      pause(value: boolean) {
+        paused = value;
+        cancelAnimationFrame(flightFrame);
+        last = 0;
+        if (!value && travelling) flightFrame = requestAnimationFrame(tick);
+      },
+      cancel() {
+        if (travelling) update(initial);
+      },
+    };
+  }
   function dispose() {
+    travelling = false;
+    cancelAnimationFrame(flightFrame);
     window.removeEventListener("keydown", keyWalk);
     closed = true;
     watcher.disconnect();
@@ -478,6 +582,7 @@ export function createScene(
     renderer.dispose();
   }
   return {
+    climb,
     walk,
     update,
     light,

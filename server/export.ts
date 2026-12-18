@@ -14,6 +14,12 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "domain/stair.ts",
+  "domain/parcel.ts",
+  "components/Survey.tsx",
+  "components/StairTour.tsx",
+  "tests/survey.test.ts",
+  "tests/survey_browser.py",
   ".gitignore",
   "package.json",
   "buildai.config.json",

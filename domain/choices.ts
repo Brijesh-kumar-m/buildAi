@@ -18,7 +18,9 @@ export const priorities: Record<Focus, [string, string]> = {
 };
 export function fingerprint(m: Building) {
   const b = buildingSchema.parse(m);
-  return JSON.stringify([b.brief, b.floors]);
+  return JSON.stringify(
+    b.lines?.length ? [b.brief, b.floors, b.lines] : [b.brief, b.floors],
+  );
 }
 export function analyse(m: Building) {
   const rooms = m.floors.flat();
