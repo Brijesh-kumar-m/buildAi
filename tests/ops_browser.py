@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     for kind,amount,due in [("Work approved","3000","3,000"),("Wage","2000","1,000"),("Deduction","200","800")]:
         trades.locator("section button").first.click()
         modal=p.locator("dialog")
-        modal.get_by_label("Type",exact=True).select_option(kind)
+        modal.locator("select").last.select_option(kind)
         modal.get_by_label("Amount",exact=False).first.fill(amount)
         if kind=="Deduction":
             modal.get_by_label("Notes").fill("repair")
