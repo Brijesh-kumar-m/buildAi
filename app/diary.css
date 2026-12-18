@@ -1,0 +1,552 @@
+.fieldSync {
+  padding: 15px 18px;
+  background: #edf8f3;
+  color: #145f50;
+  border: 1px solid #cbe7de;
+}
+.fieldSync.waiting {
+  background: #fff6e7;
+  color: #844606;
+  border-color: #f0dcba;
+}
+.fieldStatus,
+.diaryForm h2,
+.diarySetup summary,
+.offlineDiary header,
+.offlineDiary > a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.fieldStatus svg {
+  flex-shrink: 0;
+}
+.fieldStatus > div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.fieldStatus small,
+.diarySetup p,
+.diaryUnlock p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.fieldSync p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 8px 0 0;
+}
+.fieldSync summary,
+.diarySetup summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.waitingList summary {
+  margin-top: 12px;
+}
+.waitingList article {
+  background: #fff;
+  border: 1px solid #efdcb7;
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  margin-top: 9px;
+}
+.waitingList img,
+.siteSnapshot {
+  width: 100%;
+  max-width: 400px;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #f4f5f5;
+}
+.waitingList button {
+  justify-self: start;
+}
+.diaryForm fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+.diaryForm .buildFields,
+.diarySetup .buildFields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.diaryForm input[type="file"] {
+  padding: 8px 9px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 24px;
+}
+.diaryForm input::file-selector-button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 5px;
+  padding: 4px 7px;
+  color: #24564e;
+  background: #e9f6f1;
+}
+.diaryForm .field {
+  min-width: 0;
+}
+.diaryForm .btn.primary {
+  justify-self: start;
+}
+.diarySetup {
+  padding: 18px;
+}
+.diarySetup p,
+.diaryUnlock p {
+  color: #54616f;
+}
+.diarySetup form {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+.diarySetup form button {
+  justify-self: start;
+}
+.offlineDiary {
+  margin: 0 auto;
+  width: min(680px, 100%);
+  padding: clamp(14px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.offlineDiary header {
+  position: static;
+  height: auto;
+  background: transparent;
+  flex-wrap: wrap;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid #e3e7e9;
+}
+.offlineDiary header .logo {
+  margin-right: auto;
+  gap: 5px;
+  font-size: 22px;
+}
+.offlineDiary header .btn {
+  padding: 8px;
+}
+.offlineDiary > a {
+  justify-content: center;
+  margin: 12px 0;
+}
+.diaryUnlock {
+  width: min(100%, 430px);
+  justify-self: center;
+  margin-top: 7vh;
+  padding: clamp(20px, 4vw, 32px);
+  display: grid;
+  gap: 16px;
+}
+.diaryUnlock > svg {
+  color: #e65c15;
+}
+.diaryUnlock h1,
+.diaryUnlock p {
+  margin: 0;
+}
+.diaryUnlock h1 {
+  font-size: 25px;
+}
+.diaryUnlock input {
+  letter-spacing: 0.28em;
+  font-size: 20px;
+}
+.diaryUnlock .btn {
+  min-height: 46px;
+}
+.diarySite select {
+  font-weight: 650;
+}
+@media (max-width: 640px) {
+  .diaryForm .buildFields,
+  .diarySetup .buildFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fieldStatus {
+    flex-wrap: wrap;
+  }
+  .fieldStatus > div {
+    min-width: 150px;
+  }
+  .diaryForm .btn.primary {
+    justify-self: stretch;
+  }
+  .diaryForm .field input,
+  .diaryForm .field select {
+    font-size: 16px;
+  }
+  .diaryForm .field input[type="file"] {
+    font-size: 12px;
+  }
+  .fieldSync {
+    padding: 13px;
+  }
+  .diarySetup {
+    padding: 14px;
+  }
+}
+
+.diaryShortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.offlineDiary .diaryForm h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.offlineDiary .diaryForm input,
+.offlineDiary .diaryForm select,
+.offlineDiary .diaryForm textarea {
+  max-width: 100%;
+}
+.dailyTasks {
+  margin-top: 18px;
+  padding: 17px 20px;
+  color: #20363a;
+}
+.dailyTop,
+.dailyTop label,
+.dailyGrid button,
+.dailyTasks summary,
+.diaryHead,
+.photoPick,
+.workPicks {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dailyTop,
+.diaryHead {
+  justify-content: space-between;
+}
+.dailyTop h2,
+.diaryHead h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.dailyTop label {
+  max-width: 58%;
+  color: #276459;
+  min-width: 0;
+  gap: 3px;
+}
+.dailyTop label svg {
+  flex-shrink: 0;
+}
+.dailyTop select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  border: 0;
+  background: transparent;
+  text-overflow: ellipsis;
+  color: #195f53;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 9px 3px;
+}
+.dailyGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  margin: 12px 0 14px;
+}
+.dailyGrid button {
+  padding: 15px 10px;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 620;
+  border: 1px solid #dcebe6;
+  border-radius: 12px;
+  min-height: 58px;
+  background: #f3faf7;
+  color: #14584e;
+}
+.dailyGrid button:nth-child(2) {
+  color: #86511e;
+  background: #fff7ed;
+  border-color: #f5e7d4;
+}
+.dailyGrid button:nth-child(3) {
+  color: #98452b;
+  background: #fff4ef;
+  border-color: #f6dfd6;
+}
+.dailyGrid button:nth-child(4) {
+  color: #315578;
+  background: #f3f7fc;
+  border-color: #e0e9f2;
+}
+.dailyGrid button:hover,
+.dailyGrid button:focus-visible {
+  border-color: currentColor;
+}
+.dailyGrid svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+.dailyTasks summary,
+.moreDiary summary {
+  font-weight: 600;
+  color: #405661;
+  cursor: pointer;
+  min-height: 34px;
+}
+.dailyTasks summary {
+  font-size: 14px;
+  gap: 6px;
+}
+.dailyTasks p,
+.dailyTasks ul {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #394950;
+  margin: 6px 0;
+}
+.dailyTasks ul {
+  padding-left: 21px;
+}
+.dailyTasks li {
+  margin-bottom: 6px;
+}
+.diaryTitle,
+.diaryTitle input {
+  font-size: 16px;
+}
+.diaryTitle input {
+  min-height: 49px;
+}
+.diaryHead h2 {
+  font-size: 17px;
+}
+.workPicks,
+.photoPick {
+  flex-wrap: wrap;
+}
+.workPicks button {
+  border: 1px solid #dce4e8;
+  border-radius: 99px;
+  min-height: 38px;
+  padding: 6px 13px;
+  color: #254552;
+  background: #f6f9fa;
+  font-weight: 570;
+  font-size: 14px;
+}
+.workPicks button:hover,
+.workPicks button:focus-visible {
+  border-color: #358779;
+  background: #eef9f5;
+}
+.photoPick small {
+  color: #5c6d75;
+}
+.moreDiary[open] summary,
+.moreDiary .buildFields,
+.moreDiary .field:has(textarea) {
+  margin-bottom: 14px;
+}
+.diaryForm .btn.primary {
+  justify-self: stretch;
+  min-height: 48px;
+  font-size: 16px;
+}
+@media (max-width: 980px) {
+  .dailyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .dailyTasks {
+    padding: 12px 14px;
+    margin-top: 14px;
+  }
+  .dailyTop h2 {
+    font-size: 16px;
+  }
+  .dailyTop select {
+    font-size: 14px;
+  }
+  .dailyGrid {
+    gap: 8px;
+    margin: 7px 0 8px;
+  }
+  .dailyGrid button {
+    font-size: 15px;
+    gap: 6px;
+    min-height: 52px;
+    padding: 10px 5px;
+  }
+  .dailyGrid svg {
+    width: 18px;
+  }
+  .workPicks {
+    gap: 6px;
+  }
+  .workPicks button {
+    padding: 6px 10px;
+  }
+  .diaryHead h2 {
+    font-size: 16px;
+  }
+  .diaryHead .textlink {
+    font-size: 14px;
+  }
+}
+.diaryForm[hidden] {
+  display: none;
+}
+.dailyGrid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dailyGrid .stockShortcut {
+  color: #584185;
+  background: #f6f3fc;
+  border-color: #e6e0f4;
+}
+.fieldNotice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fff5df;
+  color: #7d4313;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  text-decoration: none;
+}
+.fieldModes,
+.movementChoices,
+.oneWorker > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.fieldModes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 5px;
+  border-radius: 13px;
+  background: #ebeff1;
+}
+.fieldModes button,
+.movementChoices button,
+.oneWorker button {
+  padding: 9px 4px;
+  font-size: 14px;
+  border-radius: 9px;
+  min-height: 44px;
+  font-weight: 620;
+  color: #41565d;
+}
+.fieldModes button[aria-pressed="true"] {
+  background: white;
+  color: #17634f;
+  box-shadow: 0 2px 4px #21384a16;
+}
+.fieldPad h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.fieldPad fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 14px;
+}
+.fieldPad fieldset > .primary {
+  min-height: 48px;
+}
+.fieldPad small,
+.oneWorker b {
+  line-height: 1.5;
+}
+.oneWorker {
+  display: grid;
+  gap: 9px;
+}
+.oneWorker button,
+.movementChoices button {
+  border: 1px solid #dce4e3;
+}
+.movementChoices {
+  grid-template-columns: 1fr 1fr;
+}
+.oneWorker button[aria-pressed="true"],
+.movementChoices button[aria-pressed="true"] {
+  color: white;
+  background: #175947;
+  border-color: #175947;
+}
+.voiceEntry {
+  font-size: 14px;
+  min-width: 0;
+}
+.voiceEntry > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.voiceEntry button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 43px;
+  border-radius: 10px;
+  border: 1px solid #b7dacf;
+  background: #edf9f4;
+  color: #135947;
+  font-weight: 650;
+  padding: 9px 12px;
+}
+.voiceEntry button[aria-pressed="true"] {
+  background: #fff1e9;
+  color: #a93414;
+  border-color: #f9ceb1;
+}
+.voiceEntry small {
+  flex: 1;
+  min-width: 94px;
+  line-height: 1.6;
+  color: #566b75;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.voiceEntry p {
+  background: #fff8e9;
+  border-radius: 8px;
+  padding: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1150px) {
+  .dailyGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dailyGrid .stockShortcut {
+    grid-column: 1/-1;
+  }
+}

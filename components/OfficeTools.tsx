@@ -1,0 +1,281 @@
+import { useState, useEffect } from "react";
+import { Users, MessageCircleCheck } from "lucide-react";
+import { useApp } from "./ui";
+import { teamRequest, teamMessage } from "../domain/team";
+import { rupees } from "../domain/model";
+type Team = {
+  members: {
+    id: string;
+    name: string;
+    login: string;
+    role: string;
+    initial: number;
+    project: string;
+  }[];
+  pass?: string;
+  login?: string;
+};
+type Alerts = {
+  enabled: boolean;
+  ready: boolean;
+  phone: string;
+  amount: number;
+  cycle: string;
+  history: { status: string; amount: number; day: string }[];
+};
+export function OfficeTools() {
+  const { state, l } = useApp(),
+    sites = state.projects.filter(
+      (p) => !p.archived && p.status !== "Cancelled",
+    );
+  const [tab, set] = useState(""),
+    [site, pick] = useState(""),
+    [team, show] = useState<Team>(),
+    [busy, wait] = useState(false),
+    [err, fail] = useState("");
+  const current = sites.find((p) => p.id === site) ?? sites[0];
+  async function update(q: object) {
+    wait(true);
+    fail("");
+    try {
+      show(await teamRequest<Team>("team-admin", q));
+    } catch (e) {
+      fail(teamMessage(e));
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="panel crewOffice">
+      <div className="crewButtons">
+        {["team", "alert"].map((k, i) => (
+          <button
+            key={k}
+            disabled={busy}
+            aria-expanded={tab === k}
+            onClick={() => {
+              const next = tab === k ? "" : k;
+              set(next);
+              fail("");
+              show(undefined);
+              if (next === "team") void update({ op: "list" });
+            }}
+          >
+            {i ? <MessageCircleCheck /> : <Users />}
+            {i
+              ? l("WhatsApp reminders", "WhatsApp रिमाइंडर")
+              : l("My team", "मेरी टीम")}
+          </button>
+        ))}
+      </div>
+      {tab && (
+        <div className="crewFields">
+          {current ? (
+            <label>
+              साइट
+              <select
+                value={current.id}
+                onChange={(e) => {
+                  pick(e.target.value);
+                  fail("");
+                  if (team) show({ members: team.members });
+                }}
+              >
+                {sites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p>पहले साइट बनाएँ।</p>
+          )}
+          {tab === "team" && (
+            <>
+              <a className="textlink" href="/team">
+                स्टाफ और सुपरवाइजर लॉगिन खोलें ↗
+              </a>
+              <small>
+                स्टाफ को अपने नाम और बिना नाम वाले काम दिखेंगे। काम देते समय यही नाम
+                लिखें। सुपरवाइजर सभी काम, हाज़िरी और सामान भी देखेंगे। दोनों फ़ोटो और
+                दिक्कत दर्ज कर सकते हैं।
+              </small>
+              {current && (
+                <form
+                  className="crewFields"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    void update({
+                      op: "create",
+                      project: current.id,
+                      ...Object.fromEntries(new FormData(form)),
+                    });
+                  }}
+                >
+                  <label>
+                    पूरा नाम
+                    <input name="name" required minLength={2} maxLength={70} />
+                  </label>
+                  <label>
+                    ज़िम्मेदारी
+                    <select name="role">
+                      <option value="staff">स्टाफ</option>
+                      <option value="supervisor">सुपरवाइजर</option>
+                    </select>
+                  </label>
+                  <button className="btn primary" disabled={busy}>
+                    लॉगिन बनाएँ
+                  </button>
+                </form>
+              )}
+              {team?.pass && (
+                <div role="status" className="crewTicket">
+                  सिर्फ़ इस सदस्य को निजी तौर पर दें।
+                  <br />
+                  {location.origin}/team
+                  <br />
+                  लॉगिन नंबर <b>{team.login}</b>
+                  <br />
+                  पहला पासवर्ड <b>{team.pass}</b>
+                  <br />
+                  24 घंटे के अंदर अपना पासवर्ड बनाएँ। बंद करने से पहले लिख लें।
+                </div>
+              )}
+              {team?.members.map((m) => (
+                <article key={m.id}>
+                  <b>
+                    {m.name} · {m.role === "staff" ? "स्टाफ" : "सुपरवाइजर"}
+                  </b>
+                  <p>
+                    {state.projects.find((s) => s.id === m.project)?.name} ·{" "}
+                    {m.login} · {m.initial ? "पहला लॉगिन बाकी" : "चालू"}
+                  </p>
+                  <div className="crewButtons">
+                    {["reset", "revoke"].map((k) => (
+                      <button
+                        key={k}
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              m.name +
+                                (k === "reset"
+                                  ? " का पुराना पासवर्ड बदलें?"
+                                  : " का लॉगिन बंद करें?"),
+                            )
+                          )
+                            void update({ op: k, id: m.id });
+                        }}
+                      >
+                        {k === "reset" ? "नया पासवर्ड" : "पहुँच बंद करें"}
+                      </button>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </>
+          )}
+          {tab === "alert" && current && (
+            <Reminders
+              key={current.id + state.version}
+              project={current.id}
+              client={current.clientId}
+            />
+          )}
+          {err && <p role="alert">{err}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+function Reminders({ project, client }: { project: string; client: string }) {
+  const [data, set] = useState<Alerts>(),
+    [err, fail] = useState(""),
+    [busy, wait] = useState(false);
+  useEffect(() => {
+    let ok = true;
+    teamRequest<Alerts>("reminders", { project })
+      .then((x) => {
+        if (ok) set(x);
+      })
+      .catch((e) => fail(teamMessage(e)));
+    return () => {
+      ok = false;
+    };
+  }, [project]);
+  const labels: Record<string, string> = {
+    accepted: "WhatsApp ने स्वीकार किया",
+    failed: "नहीं भेजा गया",
+    checking: "स्थिति जाँचें",
+    unknown: "स्थिति जाँचें",
+  };
+  return (
+    <>
+      {data && (
+        <form
+          className="crewFields"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            wait(true);
+            fail("");
+            try {
+              set(
+                await teamRequest<Alerts>("reminders", {
+                  project,
+                  client,
+                  phone: data.phone,
+                  enabled: !data.enabled,
+                  consent: !data.enabled,
+                }),
+              );
+            } catch (e) {
+              fail(teamMessage(e));
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <strong>
+            {data.phone ? "+" + data.phone : "ग्राहक का सही मोबाइल नंबर जोड़ें"} ·{" "}
+            {data.enabled && data.ready ? "चालू" : "बंद"}
+          </strong>
+          <div className="crewTicket">
+            आज तक के बिलों में बाकी <b>{rupees(data.amount)}</b>
+            <br />
+            मिली रकम और एडवांस घटाकर।
+          </div>
+          <small>
+            बिल की आखिरी तारीख आने पर सुबह 10 से शाम 6 के बीच रिमाइंडर जाएगा। एक
+            तारीख के लिए एक बार, दो संदेशों में कम से कम 7 दिन का अंतर। भुगतान मिलते ही
+            हिसाब दर्ज करें।
+          </small>
+          {!data.ready && (
+            <p>
+              अभी संदेश नहीं जाएँगे। असली खाते में WhatsApp Business की सेटिंग और मंज़ूर हिंदी
+              संदेश चाहिए। निर्देश HOSTINGER.md में हैं।
+            </p>
+          )}
+          {!data.enabled && data.ready && data.phone && (
+            <label className="crewCheck">
+              <input type="checkbox" required />
+              ग्राहक ने इस नंबर पर WhatsApp पेमेंट रिमाइंडर की अनुमति दी है।
+            </label>
+          )}
+          {(data.enabled || (data.ready && data.phone)) && (
+            <button className="btn primary" disabled={busy}>
+              {data.enabled ? "रिमाइंडर बंद करें" : "रिमाइंडर चालू करें"}
+            </button>
+          )}
+          {data.history.map((h) => (
+            <small key={h.day}>
+              {h.day} · {rupees(h.amount)} · {labels[h.status]}
+            </small>
+          ))}
+        </form>
+      )}
+      {err && <p role="alert">{err}</p>}
+    </>
+  );
+}

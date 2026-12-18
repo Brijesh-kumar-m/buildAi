@@ -1,0 +1,217 @@
+.scanBill,
+.timeAdvice {
+  padding: 14px;
+  border-radius: 12px;
+  background: #eff7f6;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.scanBill [role="alert"],
+.timeAdvice .warn {
+  color: #9a4514;
+  font-weight: 600;
+}
+.businessMoney summary {
+  padding: 4px 0;
+}
+.businessMoney article {
+  padding: 15px 0;
+  border-top: 1px solid #e1e9e7;
+}
+.businessMoney .buildLine {
+  padding: 4px 0;
+}
+.businessMoney .textlink {
+  margin-top: 8px;
+}
+.bookAccounts,
+.orderCard,
+.shareUpdate,
+.supplierDue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.moneySplit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.moneySplit > div,
+.profitResult {
+  border-radius: 12px;
+  padding: 16px;
+  background: #eaf7f2;
+  color: #145441;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.moneySplit > div + div {
+  background: #fff4e7;
+  color: #8e4716;
+}
+.moneySplit strong,
+.profitResult b {
+  font-size: clamp(16px, 2vw, 22px);
+}
+.profitResult.loss {
+  color: #9a3525;
+  background: #fff2ed;
+}
+.bookAccounts small,
+.orderCard small,
+.shareUpdate p {
+  line-height: 1.65;
+}
+.supplierDue,
+.supplierHistory article {
+  padding: 15px 0;
+  border-top: 1px solid #e7ebeb;
+}
+.supplierDue p {
+  margin: 7px 0 12px;
+}
+.orderCard summary,
+.bookAccounts summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.shareUpdate {
+  padding: 15px 18px;
+  margin-bottom: 14px;
+}
+.shareUpdate summary,
+.shareUpdate .textlink,
+.bookAccounts h2,
+.receiptTrack {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.receiptTrack {
+  background: #eef5fb;
+  color: #244766;
+  border-radius: 9px;
+  padding: 12px;
+  font-weight: 590;
+}
+.shareUpdate summary {
+  cursor: pointer;
+  color: #175b49;
+  font-weight: 650;
+}
+.shareUpdate summary svg:last-child {
+  margin-left: auto;
+}
+.shareUpdate[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.shareUpdate p {
+  margin: 15px 0 0;
+  color: #56646b;
+  font-size: 14px;
+}
+.shareUpdate .buildStack {
+  max-width: 610px;
+}
+.shareTypes {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.shareTypes button[aria-pressed="true"],
+.shareUpdate .waButton {
+  background: #165948;
+  color: white;
+  border-color: #165948;
+}
+.shareUpdate textarea {
+  min-height: 110px;
+}
+.bookAccounts .buildLine b,
+.orderCard .buildLine b {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .moneySplit > div,
+  .profitResult {
+    padding: 12px;
+  }
+  .shareUpdate .btn {
+    white-space: normal;
+  }
+  .supplierDue .field input,
+  .orderCard .field input {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .bookAccounts .buildLine {
+    flex-wrap: wrap;
+  }
+}
+.transferBox summary,
+.supplierBook summary {
+  cursor: pointer;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow-wrap: anywhere;
+}
+.transferBox[open] > summary,
+.supplierBook details[open] > summary,
+.supplierBook[open] > summary {
+  margin-bottom: 12px;
+}
+.supplierBook .vendorGroup {
+  background: white;
+  padding: 12px;
+  border-radius: 10px;
+  min-width: 0;
+}
+.supplySearch {
+  min-width: 0;
+  width: 100%;
+  padding: 11px;
+  background: white;
+  color: #152923;
+  border: 1px solid #cbd9d6;
+  border-radius: 8px;
+  font: inherit;
+}
+.pocket h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pocket .file {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pocket [role="status"] {
+  color: #106147;
+}
+@media (max-width: 450px) {
+  .fieldModes button {
+    font-size: 13px;
+  }
+  .transferBox .buildFields,
+  .pocket .buildFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+label.supplyCheck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+label.supplyCheck input[type="checkbox"] {
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+}

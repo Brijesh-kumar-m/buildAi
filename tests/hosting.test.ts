@@ -1,0 +1,111 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import sharp from "sharp";
+const root = mkdtempSync(join(tmpdir(), "ba-private-"));
+process.env.BUILDAI_DATA = root;
+process.env.BUILDAI_HOSTINGER = "1";
+process.env.BUILDAI_DEMO = "1";
+process.env.BUILDAI_SOURCE = "1";
+const code = "unit-test-setup-not-a-password-0001";
+const owner = {
+  name: "Owner",
+  org: "Test",
+  email: "owner@example.test",
+  password: "Test-password-example",
+};
+test("Hostinger package fails closed, prevents public signup and never exports code", async () => {
+  const { checkStorage } = await import("../server/platform");
+  assert.throws(() => checkStorage(), /HOST_SETUP/);
+  process.env.BUILDAI_SETUP_CODE = code;
+  checkStorage();
+  const { auth, snapshot, registrationOpen, demoEnabled } =
+    await import("../server/db");
+  const { sourceArchive } = await import("../server/export");
+  assert.equal(demoEnabled(), false);
+  assert.throws(() => auth("demo", {}), /AUTH/);
+  assert.equal(registrationOpen(), true);
+  assert.throws(() => auth("register", owner), /SETUP_CODE/);
+  assert.throws(
+    () => auth("register", { ...owner, setup: code + "x" }),
+    /SETUP_CODE/,
+  );
+  const { session } = auth("register", { ...owner, setup: code });
+  assert.equal(registrationOpen(), false);
+  assert.equal(snapshot(session).source, false);
+  assert.ok(!JSON.stringify(snapshot(session)).includes(code));
+  assert.throws(
+    () =>
+      auth("register", { ...owner, email: "next@example.test", setup: code }),
+    /CLOSED/,
+  );
+  assert.throws(() => sourceArchive(session, true), /MISSING/);
+  delete process.env.BUILDAI_SETUP_CODE;
+  checkStorage();
+  assert.equal(snapshot(auth("login", owner).session).user.name, owner.name);
+});
+test("Optional image service requires consent. Mock receives only image and fixed instructions", async () => {
+  const { auth, mutate, snapshot } = await import("../server/db");
+  const { renderStatus, startRender } = await import("../server/render");
+  const session = auth("login", owner).session;
+  const projectId = mutate(session, {
+    action: "project",
+    client: { name: "PrivateClient" },
+    data: { name: "PersonalHouse", width: 30, length: 45 },
+    version: snapshot(session).version,
+  });
+  const png = await sharp({
+    create: { width: 512, height: 384, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const input = {
+    projectId,
+    reference: png.toString("base64"),
+    space: "Bedroom",
+    style: "modern",
+    evening: false,
+  };
+  assert.deepEqual(renderStatus(session), { enabled: false });
+  assert.throws(() => startRender(session, input), /NO_MODEL/);
+  const original = global.fetch;
+  let sent = 0;
+  global.fetch = async (url, params) => {
+    assert.ok(
+      String(url).startsWith("https://generativelanguage.googleapis.com/"),
+    );
+    assert.doesNotMatch(String(params!.body), /PersonalHouse|PrivateClient/);
+    assert.ok(!String(params!.body).includes(projectId));
+    sent++;
+    return Response.json({
+      candidates: [
+        {
+          content: {
+            parts: [{ inlineData: { data: png.toString("base64") } }],
+          },
+        },
+      ],
+    });
+  };
+  try {
+    process.env.BUILDAI_GEMINI_KEY = "mock-token";
+    process.env.BUILDAI_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image";
+    assert.throws(() => startRender(session, input), /INVALID/);
+    assert.equal(sent, 0);
+    const job = startRender(session, { ...input, externalConsent: true });
+    for (let i = 0; i < 200; i++) {
+      const status = renderStatus(session, job.id);
+      if ("state" in status && status.state === "ready") break;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    assert.equal(sent, 1);
+    const done = renderStatus(session, job.id);
+    assert.ok("image" in done && done.image?.startsWith("/9j/"));
+  } finally {
+    global.fetch = original;
+    delete process.env.BUILDAI_GEMINI_IMAGE_MODEL;
+    delete process.env.BUILDAI_GEMINI_KEY;
+  }
+});

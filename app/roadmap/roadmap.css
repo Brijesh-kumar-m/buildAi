@@ -1,0 +1,145 @@
+.baMap {
+  width: min(1100px, 93vw);
+  margin: auto;
+  padding: 22px 0 50px;
+  line-height: 1.65;
+}
+.baMap .mapLinks,
+.baMap a,
+.mapItem strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.baMap .mapLinks {
+  justify-content: space-between;
+}
+.baMap a {
+  color: #a3410f;
+  text-decoration: none;
+  font-weight: 650;
+}
+.baMap section {
+  margin: 20px 0;
+  padding: 28px;
+  background: #143e38;
+  color: white;
+  border-radius: 18px;
+}
+.baMap h1 {
+  font-size: clamp(27px, 4vw, 40px);
+  margin: 9px 0;
+}
+.baMap section p {
+  color: #deeee6;
+  font-size: 16px;
+}
+.baMap .mapIntro {
+  padding: 16px 22px;
+  background: #fff3e2;
+  color: #6d4219;
+  border-radius: 12px;
+}
+.baMap .mapIntro strong {
+  display: block;
+  font-size: 16px;
+}
+.baMap article {
+  background: white;
+  border-radius: 15px;
+  margin-top: 24px;
+  border: 1px solid #e1e3df;
+  overflow: hidden;
+}
+.baMap h2 {
+  padding: 17px 21px;
+  font-size: 21px;
+}
+.baMap .mapRow {
+  display: grid;
+  grid-template-columns: 24fr 34fr 42fr;
+  gap: 24px;
+  border-top: 1px solid #ecece8;
+  padding: 16px 21px;
+}
+.baMap .mapHead {
+  background: #edf5f2;
+  padding-block: 10px;
+  color: #22564c;
+  font-weight: 650;
+}
+.mapItem strong {
+  align-self: start;
+}
+.mapItem i {
+  font-size: 12px;
+  color: #ad4c16;
+  font-style: normal;
+}
+.mapItem p {
+  color: #445055;
+}
+.mapItem p:last-child {
+  color: #7b451f;
+}
+@media (max-width: 730px) {
+  .baMap .mapRow {
+    display: block;
+  }
+  .baMap .mapHead {
+    display: none;
+  }
+  .mapItem strong {
+    font-size: 17px;
+  }
+  .mapItem p {
+    margin-top: 8px;
+  }
+  .mapItem p:before {
+    content: "अभी उपलब्ध  ·  ";
+    font-weight: 650;
+    color: #206653;
+  }
+  .mapItem p:last-child:before {
+    content: "बाकी काम  ·  ";
+    color: #98430d;
+  }
+  .baMap section {
+    padding: 18px;
+  }
+}
+@media print {
+  .baMap .mapLinks {
+    display: none;
+  }
+  .baMap .mapRow {
+    break-inside: avoid;
+  }
+  .baMap h2 {
+    break-after: avoid;
+  }
+  .baMap article {
+    overflow: visible;
+  }
+}
+.demoJump {
+  margin: 16px 0;
+}
+.baSample {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+  gap: 16px;
+  padding: 0 21px;
+}
+.baSample img {
+  display: block;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 9px;
+}
+.baMap #demo p,
+.baMap #demo a {
+  margin: 16px 21px;
+}

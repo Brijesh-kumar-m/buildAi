@@ -1,0 +1,243 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { examples } from "../server/demo";
+import { of, today } from "../domain/model";
+import {
+  fromProject,
+  geometry,
+  review,
+  openings,
+  buildingSchema,
+  readBrief,
+  box,
+  area,
+  fmt,
+  dimensions,
+} from "../domain/plan";
+import { moveWall, resize, swap, splitRoom, patchRoom } from "../domain/edit";
+import { candidates } from "../domain/layout";
+process.env.BUILDAI_DATA = mkdtempSync(join(tmpdir(), "buildai-2d-"));
+const projects = examples().projects;
+const base = fromProject(projects[0]);
+const sample = {
+  ...base,
+  width: 20,
+  depth: 50,
+  beds: 2,
+  baths: 2,
+  pooja: false,
+};
+test("All four sample sites and the 20 × 50 ft G+1 home produce varied, connected plans", () => {
+  for (const brief of [
+    ...projects.map(fromProject),
+    sample,
+    { ...base, left: 1, right: 2, rear: 2.5, front: 3.5 },
+    {
+      ...base,
+      width: 25,
+      depth: 42,
+      kitchen: true,
+      dining: true,
+      parking: false,
+      store: true,
+    },
+  ]) {
+    const results = candidates(brief);
+    assert.equal(results.length, 3, JSON.stringify(brief));
+    assert.equal(new Set(results.map((m) => JSON.stringify(m.floors))).size, 3);
+    for (const m of results) {
+      assert.ok(buildingSchema.safeParse(m).success);
+      assert.equal(m.floors.length, brief.floors);
+      assert.equal(
+        m.floors.flat().filter((r) => r.type === "Bedroom").length,
+        brief.beds,
+      );
+      assert.equal(
+        m.floors.flat().filter((r) => r.type === "Bath").length,
+        brief.baths,
+      );
+      assert.deepEqual(review(m), []);
+      assert.equal(geometry(m), "");
+      for (const [i, floor] of m.floors.entries()) {
+        const graph = openings(brief, floor, i);
+        assert.equal(graph.seen.size, floor.length);
+        const b = box(brief);
+        assert.equal(
+          fmt(floor.reduce((s, r) => s + r.w * r.h, 0)),
+          fmt(b.w * b.h),
+        );
+        assert.ok(area(floor) <= b.w * b.h + 0.01);
+        for (const room of floor) {
+          const door = graph.result.get(room.id)?.door;
+          if (door)
+            assert.ok(
+              door.start >= 0 &&
+                door.start + door.size <=
+                  (["top", "bottom"].includes(door.side) ? room.w : room.h),
+            );
+        }
+      }
+    }
+  }
+});
+test("Unit conversion, Hindi and Hinglish requirements and unsupported geometry", () => {
+  assert.equal(
+    fromProject({ ...projects[0], unit: "m", width: 9.144 }).width,
+    30,
+  );
+  assert.equal(
+    fromProject({ ...projects[0], unit: "yd", width: 10 }).width,
+    30,
+  );
+  assert.deepEqual(readBrief("२० बाय ५०, G+1, २ बेडरूम, २ बाथरूम, उत्तर, पार्किंग"), {
+    width: 20,
+    depth: 50,
+    floors: 2,
+    beds: 2,
+    baths: 2,
+    stairs: true,
+    road: "North",
+    parking: true,
+  });
+  assert.deepEqual(dimensions("Master bedroom 12 by 12 karo"), [12, 12]);
+  assert.equal(readBrief("2 BHK, no parking, east").parking, false);
+  assert.equal(candidates({ ...sample, width: 10 }).length, 0);
+  assert.equal(
+    candidates({ ...sample, width: 20, left: 6, right: 7 }).length,
+    0,
+  );
+  assert.equal(candidates({ ...sample, beds: 12, baths: 12 }).length, 0);
+});
+test("Edits reflow neighbors, preserve the source and flag conflicts and missing access", () => {
+  const original = candidates(base)[0];
+  const r = original.floors[0].find((r) => r.type === "Bedroom")!;
+  const updated = resize(original, 0, r.id, 12, 12);
+  assert.equal(geometry(updated), "");
+  assert.equal(updated.floors[0].find((x) => x.id === r.id)!.w, 12);
+  assert.equal(updated.floors[0].find((x) => x.id === r.id)!.h, 12);
+  assert.deepEqual(review(updated), []);
+  assert.notDeepEqual(updated, original);
+  assert.ok(geometry(moveWall(original, 0, r.id, "left", -100)));
+  assert.equal(
+    geometry(patchRoom(original, 0, r.id, { w: r.w + 1 })),
+    "OVERLAP",
+  );
+  const split = splitRoom(original, 0, r.id, "Study", "y", "new");
+  assert.equal(geometry(split), "");
+  assert.ok(review(split).length);
+  assert.equal(geometry(swap(split, 0, r.id, "new")), "");
+  const missing = patchRoom(
+    original,
+    0,
+    original.floors[0].find((x) => x.type === "Living")!.id,
+    { type: "Study" },
+  );
+  assert.ok(review(missing).some((x) => x.key === "front"));
+});
+test("Plan revisions are append-only, project-scoped, server validated and included in snapshots", async () => {
+  const { auth, mutate, snapshot } = await import("../server/db");
+  const credentials = {
+    name: "Owner",
+    org: "Studio",
+    email: "one@example.test",
+    password: "example-secret-91",
+  };
+  const s = auth("register", credentials).session,
+    b = auth("register", { ...credentials, email: "two@example.test" }).session;
+  const pid = mutate(s, {
+    version: 0,
+    action: "project",
+    data: { name: "Home", width: 20, length: 50 },
+    client: { name: "Sunil" },
+  });
+  const model = candidates(sample)[0];
+  const data = {
+    name: "Plan",
+    model,
+    date: today(),
+    locked: true,
+    revision: 300,
+  };
+  const input = {
+    action: "save",
+    kind: "plan",
+    projectId: pid,
+    version: 1,
+    data,
+  };
+  const first = mutate(s, input);
+  assert.throws(() => mutate(b, { ...input, version: 0 }), /MISSING/);
+  assert.throws(() => mutate(s, { ...input, id: first, version: 2 }), /PLAN/);
+  const bad = patchRoom(model, 0, model.floors[0][0].id, { w: 20 });
+  assert.throws(
+    () => mutate(s, { ...input, version: 2, data: { ...data, model: bad } }),
+    /PLAN/,
+  );
+  const second = mutate(s, {
+    ...input,
+    version: 2,
+    data: { ...data, parentId: first, locked: false },
+  });
+  const plans = of(snapshot(s).projects[0], "plan");
+  assert.equal(plans.length, 2);
+  assert.equal(plans[0].id, second);
+  assert.equal(plans[0].revision, 2);
+  assert.equal(plans[0].parentId, first);
+  assert.equal(plans[1].revision, 1);
+  assert.equal(plans[1].locked, true);
+  assert.equal(snapshot(b).projects.length, 0);
+});
+
+import { wallParts } from "../domain/walls";
+test("Compact layouts share circulation while retaining private bedrooms, daylight and required rooms", () => {
+  for (const brief of [base, sample]) {
+    const [a, b, c] = candidates(brief);
+    const passage = (m: typeof a) =>
+      m.floors[0]
+        .filter((r) => r.type === "Passage")
+        .reduce((sum, r) => sum + r.w * r.h, 0);
+    const partitions = (m: typeof a) =>
+      wallParts(m, 0)
+        .filter((w) => !w.outside && w.kind === "solid")
+        .reduce((sum, w) => sum + w.length, 0);
+    assert.ok(passage(a) < passage(c));
+    assert.ok(partitions(a) < partitions(c));
+    assert.ok(a.floors[0].find((r) => r.type === "Kitchen")?.flow);
+    assert.ok(!b.floors[0].find((r) => r.type === "Kitchen")?.flow);
+    assert.ok(!c.floors.flat().some((r) => r.flow));
+    for (const [f, rooms] of a.floors.entries()) {
+      const access = openings(brief, rooms, f);
+      for (const r of rooms.filter((r) => r.type === "Bedroom")) {
+        assert.ok(access.result.get(r.id)?.window);
+        const door = access.result.get(r.id)?.door;
+        assert.ok(door && !door.open);
+      }
+    }
+  }
+  assert.ok(
+    candidates({ ...base, store: true })[0].floors[0].some(
+      (r) => r.type === "Store",
+    ),
+  );
+});
+
+test("A narrow two-level 15 × 40 ft home fits without a parking bay", () => {
+  const options = candidates({
+    ...base,
+    width: 15,
+    depth: 40,
+    parking: false,
+    beds: 2,
+    baths: 2,
+  });
+  assert.ok(options.length >= 2);
+  for (const m of options) {
+    assert.equal(geometry(m), "");
+    assert.deepEqual(review(m), []);
+    assert.equal(m.floors.flat().filter((r) => r.type === "Bedroom").length, 2);
+    assert.ok(m.floors[0].some((r) => r.type === "Dining" && r.flow));
+  }
+});

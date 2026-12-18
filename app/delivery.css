@@ -1,0 +1,460 @@
+.delivery,
+.buildStack,
+.buildCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 17px;
+}
+.delivery {
+  color: #26313a;
+  font-size: 14px;
+}
+.delivery h1 {
+  font-size: 25px;
+}
+.delivery h2 {
+  font-size: 18px;
+}
+.delivery p,
+.delivery small,
+.priceLine label {
+  color: #66727d;
+  line-height: 1.55;
+}
+.delivery p {
+  font-size: 13px;
+}
+.delivery small,
+.priceLine label {
+  font-size: 12px;
+}
+.delivery small {
+  display: block;
+}
+.delivery input:not([type="checkbox"]),
+.delivery textarea,
+.delivery select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  background: white;
+  border: 1px solid #dce1e3;
+  border-radius: 9px;
+  min-height: 41px;
+  outline-color: var(--orange);
+}
+.delivery input[type="checkbox"] {
+  accent-color: var(--orange);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.delivery label.checkbox {
+  height: auto;
+  width: 100%;
+  border: none;
+  gap: 9px;
+  padding-block: 6px;
+  cursor: pointer;
+  justify-content: start;
+  line-height: 1.5;
+  white-space: normal;
+}
+.delivery textarea {
+  resize: vertical;
+  min-height: 82px;
+}
+.delivery .actions {
+  flex-wrap: wrap;
+}
+.delivery summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.buildHead,
+.buildRow,
+.buildLine,
+.buildNav,
+.buildNav button,
+.buildMini,
+.buildMini button,
+.buildGallery span,
+.buildChoices button,
+.priceLine {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.buildRow,
+.buildHead,
+.buildLine,
+.buildGallery span,
+.priceLine {
+  justify-content: space-between;
+}
+.buildLine {
+  padding-block: 12px;
+}
+.buildLine + .buildLine,
+.priceLine + .priceLine {
+  border-top: 1px solid #edf0f1;
+}
+.buildHead > div:first-child {
+  min-width: 0;
+}
+.delivery .buildHead select {
+  border: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 0 19px 0 0;
+  background-color: transparent;
+  min-height: 28px;
+  font-size: 13px;
+  color: #536473;
+}
+.buildLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(268px, 29%);
+  align-items: start;
+  gap: 18px;
+}
+.buildCard {
+  padding: 20px;
+}
+.buildNav,
+.buildMini {
+  background: #fff;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  gap: 5px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.buildNav button,
+.buildMini button {
+  white-space: nowrap;
+  color: #57636f;
+  min-height: 40px;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 9px;
+  flex: 1;
+}
+.buildNav button[aria-pressed="true"],
+.buildMini button[aria-pressed="true"] {
+  background: var(--peach);
+  color: var(--dark);
+}
+.buildMini {
+  padding: 2px;
+  border: 0;
+  background: #f4f5f6;
+  border-radius: 9px;
+}
+.buildMini button {
+  min-height: 32px;
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+}
+.buildMini button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--dark);
+  box-shadow: 0 1px 6px #23364b11;
+}
+.facade,
+.roomPreview {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+}
+.bigFacade {
+  display: grid;
+  place-items: center;
+  background: #eff3f3;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.bigFacade .facade {
+  max-height: clamp(265px, 40vh, 520px);
+  width: auto;
+  max-width: 100%;
+}
+.buildGallery,
+.buildChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.buildGallery button,
+.buildChoices button {
+  background: white;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 5px;
+  font-size: 13px;
+  color: #5f6972;
+}
+.buildGallery .facade {
+  border-radius: 7px;
+  max-height: 105px;
+}
+.buildGallery span {
+  padding: 8px 5px 4px;
+}
+.buildGallery button[aria-pressed="true"],
+.buildChoices button[aria-pressed="true"] {
+  border-color: var(--orange);
+  color: var(--dark);
+  box-shadow: 0 0 0 1px var(--orange);
+}
+.buildChoices button {
+  padding: 9px;
+}
+.buildChoices i {
+  min-height: 35px;
+  min-width: 34px;
+  border-radius: 7px;
+}
+.buildMoney {
+  background: linear-gradient(115deg, #14313d, #285059);
+  color: white;
+  border-radius: 12px;
+  padding: 20px;
+}
+.buildMoney strong {
+  display: block;
+  font-size: 26px;
+  margin: 6px 0;
+}
+.buildMoney small {
+  color: #dae6e7;
+}
+.buildNotice {
+  background: #fff3e8;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 13px;
+  color: #854424 !important;
+}
+.buildFields,
+.buildInterior {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  align-items: center;
+}
+.buildInterior {
+  border-radius: 14px;
+  background: #f4f3ef;
+  padding: 15px;
+  gap: 20px;
+}
+.buildInterior p {
+  margin-top: 10px;
+}
+.roomPreview {
+  height: 300px;
+}
+.priceLine {
+  padding: 12px 0;
+  align-items: center;
+  display: grid;
+  grid-template-columns:
+    minmax(120px, 1.7fr) minmax(82px, 1fr) minmax(77px, 1fr)
+    minmax(84px, auto);
+}
+.priceLine input {
+  display: block;
+  margin-top: 4px;
+  color: #222;
+}
+.priceLine b {
+  text-align: right;
+}
+.timeLine {
+  display: grid;
+  gap: 8px;
+}
+.timeLine i {
+  background: #eef1f1;
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+}
+.timeLine i b {
+  display: block;
+  height: 100%;
+  position: absolute;
+  border-radius: 6px;
+  min-width: 3px;
+}
+.clientPage {
+  margin: 0 auto;
+  max-width: 820px;
+  padding: 32px 20px 75px;
+}
+.clientPlan svg {
+  height: min(620px, 65dvh);
+  display: block;
+  width: 100%;
+}
+.clientPage .facade {
+  max-height: 58dvh;
+}
+@media (max-width: 1040px) {
+  .buildLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .delivery .buildStack + .buildStack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .buildNav button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .delivery .buildStack + .buildStack {
+    grid-template-columns: 100%;
+  }
+  .buildHead {
+    align-items: start;
+    flex-direction: column;
+  }
+  .buildHead .actions {
+    width: 100%;
+    gap: 7px;
+  }
+  .buildHead .btn {
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .buildHead > div:first-child {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .delivery .buildHead select {
+    max-width: 47%;
+    padding-right: 0;
+    text-overflow: ellipsis;
+  }
+  .delivery h1 {
+    font-size: 20px;
+  }
+  .delivery,
+  .buildStack,
+  .buildLayout {
+    gap: 12px;
+  }
+  .buildCard {
+    padding: 15px;
+    gap: 13px;
+  }
+  .buildNav {
+    gap: 2px;
+    padding: 4px;
+  }
+  .buildNav button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  .buildMini button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .delivery h2 {
+    font-size: 16px;
+  }
+  .buildGallery,
+  .buildChoices {
+    gap: 7px;
+  }
+  .buildGallery button,
+  .buildChoices button {
+    font-size: 12px;
+  }
+  .buildChoices button {
+    flex-direction: column;
+  }
+  .buildChoices i {
+    width: 100%;
+  }
+  .buildInterior {
+    padding: 10px;
+    gap: 10px;
+  }
+  .buildInterior p {
+    font-size: 12px;
+  }
+  .roomPreview {
+    height: 188px;
+  }
+  .buildFields {
+    gap: 10px;
+  }
+  .delivery .field {
+    font-size: 13px;
+  }
+  .clientPage {
+    padding: 18px 12px 36px;
+  }
+  .priceLine {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .priceLine > b {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .priceLine label {
+    grid-row: 2;
+  }
+  .delivery .checkbox {
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  .buildNav button {
+    padding-inline: 5px;
+  }
+  .buildGallery span {
+    padding-inline: 1px;
+    gap: 1px;
+  }
+  .buildCard {
+    padding: 12px;
+  }
+  .buildMini button {
+    padding-inline: 6px;
+  }
+  .buildGallery span svg {
+    display: none;
+  }
+  .buildGallery button {
+    padding: 3px;
+  }
+  .buildHead .btn {
+    gap: 5px;
+  }
+  .buildRow {
+    flex-wrap: wrap;
+  }
+  .buildFields label {
+    min-width: 0;
+  }
+  .buildNav button {
+    font-size: 11.7px;
+  }
+}

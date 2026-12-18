@@ -1,0 +1,459 @@
+import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { type Building, directions } from "../domain/plan";
+import { levelHeight } from "../domain/walls";
+import { makeBuilding, stackGap, type Settings, type Hit } from "./ModelParts";
+
+export type View = "angle" | "front" | "side" | "top";
+export function createScene(
+  canvas: HTMLCanvasElement,
+  model: Building,
+  select: (h?: Hit) => void,
+  change: () => void,
+) {
+  const gl = canvas.getContext("webgl2", {
+    antialias: true,
+    alpha: true,
+    preserveDrawingBuffer: true,
+  });
+  if (!gl) return null;
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    context: gl,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(),
+    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 2200);
+  const eye = new T.PerspectiveCamera(68, 1, 0.05, 1400);
+  const ceilingLight = new T.PointLight(0xfff2db, 31, 30, 1.8);
+  ceilingLight.visible = false;
+  scene.add(ceilingLight);
+  let inside = false;
+  function enterRoom() {
+    if (!options) return;
+    const r = model.floors[options.floor].find((r) => r.id === options?.roomId);
+    if (!r) return;
+    const { x, y: z, w, h: d, type } = r;
+    const bedroom = type === "Bedroom";
+    const lounge = type === "Living" || type === "Lounge";
+    const kitchen = type === "Kitchen" || type === "Utility";
+    const study = type === "Study";
+    const u = bedroom
+      ? 0.78
+      : lounge
+        ? 0.74
+        : kitchen
+          ? 0.47
+          : study
+            ? 0.15
+            : 0.2;
+    eye.position.set(x + w * u, 4.65, z + d - 0.68);
+    eye.rotation.order = "YXZ";
+    eye.lookAt(
+      x + (lounge ? Math.min(5, w * 0.45) : study ? w - 0.8 : w * 0.5),
+      2.75,
+      z + (bedroom ? 2 : d * (kitchen ? 0.21 : 0.42)),
+    );
+    eye.fov = eye.aspect < 1 ? 87 : 68;
+    eye.updateProjectionMatrix();
+    ceilingLight.position.set(x + w * 0.49, 6.86, z + d * 0.5);
+    draw();
+  }
+  const controls = new OrbitControls(cam, canvas);
+  controls.enableDamping = false;
+  controls.maxPolarAngle = Math.PI / 2 - 0.009;
+  controls.minZoom = 0.48;
+  controls.maxZoom = 9;
+  controls.zoomSpeed = 1.28;
+  controls.rotateSpeed = 0.7;
+  const { width: W, depth: D } = model.brief,
+    S = Math.max(40, W, D, model.floors.length * levelHeight);
+  const ambient = new T.HemisphereLight(0xfff9f2, 0xe1d6c6, 1.87);
+  const sun = new T.DirectionalLight(0xfff3dd, 1.92);
+  sun.target.position.set(W / 2, 0, D / 2);
+  sun.castShadow = true;
+  const quality = window.innerWidth < 670 ? 1024 : 1536;
+  sun.shadow.mapSize.set(quality, quality);
+  Object.assign(sun.shadow.camera, {
+    left: -S,
+    right: S,
+    top: S,
+    bottom: -S,
+    near: 0.2,
+    far: S * 6,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00016;
+  sun.shadow.normalBias = 0.035;
+  const fill = new T.DirectionalLight(0xd5ecff, 0.52);
+  fill.position.set(3, 4, -3);
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(S * 6, S * 6),
+    new T.ShadowMaterial({ opacity: 0.17, color: 0x484138 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(W / 2, -0.87, D / 2);
+  shadow.receiveShadow = true;
+  const overlay = new T.Mesh(
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial({
+      color: 0xff812c,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.24,
+    }),
+  );
+  const line = new T.LineSegments(
+    new T.EdgesGeometry(overlay.geometry),
+    new T.LineBasicMaterial({ color: 0xe65b12 }),
+  );
+  overlay.add(line);
+  overlay.visible = false;
+  scene.add(ambient, sun, sun.target, fill, shadow, overlay);
+  let group: T.Group | undefined,
+    mode: View = "angle",
+    userView = false,
+    options: Settings | undefined;
+  let frame = 0,
+    closed = false;
+  const draw = () => {
+    if (frame || closed) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      renderer.render(scene, inside ? eye : cam);
+    });
+  };
+  let fitting = false;
+  function handle() {
+    if (!fitting && !userView) {
+      userView = true;
+      change();
+    }
+    draw();
+  }
+  controls.addEventListener("change", handle);
+  function fit(view: View) {
+    if (!options) return;
+    if (inside) {
+      enterRoom();
+      return;
+    }
+    mode = view;
+    fitting = true;
+    const out = options.outside,
+      high = options.stack
+        ? (model.floors.length - 1) * stackGap(model) + 5
+        : out
+          ? model.floors.length * levelHeight + 1.78
+          : options.tall
+            ? 10
+            : 5;
+    const target = new T.Vector3(W / 2, high / 2, (D + (out ? 4 : 0)) / 2);
+    const tilt = options.stack ? 0.455 : out ? 0.48 : 1.035,
+      yaw = out ? -0.592 : -0.56;
+    const dir =
+      view === "angle"
+        ? new T.Vector3(
+            Math.sin(yaw) * Math.cos(tilt),
+            Math.sin(tilt),
+            Math.cos(yaw) * Math.cos(tilt),
+          )
+        : view === "front"
+          ? new T.Vector3(0, 0.017, 1)
+          : view === "side"
+            ? new T.Vector3(1, 0.017, 0)
+            : new T.Vector3(0, 1, 0.00001);
+    cam.position.copy(target).addScaledVector(dir, S * 3);
+    cam.lookAt(target);
+    cam.updateMatrixWorld();
+    let a = 0,
+      b = 0;
+    for (const x of [-0.5, W + 0.5])
+      for (const z of [-0.5, D + (out ? 5 : 0.5)])
+        for (const y of [-0.85, high]) {
+          const q = new T.Vector3(x, y, z).applyMatrix4(cam.matrixWorldInverse);
+          a = Math.max(a, Math.abs(q.x));
+          b = Math.max(b, Math.abs(q.y));
+        }
+    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
+    const margin = canvas.clientWidth < 540 ? 1.17 : 1.16;
+    const extent = Math.max(a / aspect, b) * margin;
+    cam.top = extent;
+    cam.bottom = -extent;
+    cam.right = extent * aspect;
+    cam.left = -cam.right;
+    cam.zoom = 1;
+    cam.updateProjectionMatrix();
+    controls.target.copy(target);
+    controls.update();
+    userView = false;
+    fitting = false;
+    draw();
+  }
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setSize(w, h, false);
+    eye.aspect = w / h;
+    eye.updateProjectionMatrix();
+    if (inside) {
+      draw();
+      return;
+    }
+    if (!userView) fit(mode);
+    else {
+      cam.right = (cam.top * w) / h;
+      cam.left = -cam.right;
+      cam.updateProjectionMatrix();
+      draw();
+    }
+  }
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(canvas);
+  function free() {
+    if (!group) return;
+    scene.remove(group);
+    for (const child of group.children) {
+      const mesh = child as T.InstancedMesh;
+      mesh.geometry.dispose();
+      (mesh.material as T.Material).dispose();
+      mesh.dispose();
+    }
+  }
+  function update(settings: Settings) {
+    const refit =
+      !options ||
+      options.stack !== settings.stack ||
+      options.roomId !== settings.roomId ||
+      options.outside !== settings.outside ||
+      options.tall !== settings.tall;
+    options = settings;
+    inside = !!settings.roomId;
+    controls.enabled = !inside;
+    ceilingLight.visible = inside;
+    start = undefined;
+    free();
+    group = makeBuilding(model, settings);
+    scene.add(group);
+    renderer.shadowMap.needsUpdate = true;
+    if (refit) fit("angle");
+    draw();
+  }
+  function light(sunset: boolean, morning = false) {
+    ceilingLight.color.set(sunset ? 0xffce8d : 0xfff4de);
+    ceilingLight.intensity = sunset ? 41 : 31;
+    sun.color.set(sunset ? 0xffb978 : 0xfff4e4);
+    sun.intensity = sunset ? 2.32 : 1.95;
+    ambient.intensity = sunset ? 1.47 : 1.92;
+    ambient.color.set(sunset ? 0xffe4de : 0xfffcfa);
+    // +Z is the road. Compare approximate eastern, southern and western illumination.
+    const azimuth = morning ? 90 : sunset ? 270 : 180;
+    const road = directions.indexOf(model.brief.road);
+    const theta = (((road ? (road - 1) * 45 : 180) - azimuth) * Math.PI) / 180;
+    sun.position.set(
+      W / 2 + S * 1.8 * Math.sin(theta),
+      S * (sunset ? 0.94 : morning ? 1.27 : 3.15),
+      D / 2 + S * 1.8 * Math.cos(theta),
+    );
+    if (morning) {
+      sun.color.set(0xffe2b9);
+      ambient.color.set(0xe1edff);
+    }
+    renderer.shadowMap.needsUpdate = true;
+    draw();
+  }
+  function highlight(hit?: Hit) {
+    const r = hit && model.floors[hit.floor].find((r) => r.id === hit.id);
+    overlay.visible = !inside && !!r;
+    if (r && hit && options) {
+      const h = options.outside || options.tall ? levelHeight : 4;
+      overlay.position.set(
+        r.x + r.w / 2,
+        h / 2 +
+          (options.stack
+            ? hit.floor * stackGap(model)
+            : options.outside
+              ? hit.floor * levelHeight
+              : 0),
+        r.y + r.h / 2,
+      );
+      overlay.scale.set(r.w + 0.48, h + 0.16, r.h + 0.48);
+    }
+    draw();
+  }
+  const ray = new T.Raycaster();
+  let start: { x: number; y: number; id: number } | undefined;
+  function down(e: PointerEvent) {
+    if (inside && e.isPrimary) canvas.setPointerCapture(e.pointerId);
+    start =
+      e.button === 0 && e.isPrimary
+        ? { x: e.clientX, y: e.clientY, id: e.pointerId }
+        : undefined;
+  }
+  function move(e: PointerEvent) {
+    if (!inside || !start || e.pointerId !== start.id) return;
+    eye.rotation.y += (e.clientX - start.x) * 0.005;
+    eye.rotation.x = T.MathUtils.clamp(
+      eye.rotation.x + (e.clientY - start.y) * 0.005,
+      -1.38,
+      1.38,
+    );
+    start.x = e.clientX;
+    start.y = e.clientY;
+    draw();
+  }
+  function wheel(e: WheelEvent) {
+    if (!inside) return;
+    e.preventDefault();
+    zoom(Math.exp(-e.deltaY * 0.001));
+  }
+  function up(e: PointerEvent) {
+    if (inside) {
+      start = undefined;
+      return;
+    }
+    if (
+      !group ||
+      !start ||
+      e.pointerId !== start.id ||
+      Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5
+    )
+      return;
+    start = undefined;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new T.Vector2(
+        ((e.clientX - r.x) / r.width) * 2 - 1,
+        1 - ((e.clientY - r.y) / r.height) * 2,
+      ),
+      cam,
+    );
+    const hit = ray.intersectObjects(group.children, false)[0];
+    select(
+      hit && hit.instanceId != null
+        ? hit.object.userData.hits[hit.instanceId]
+        : undefined,
+    );
+  }
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  function zoom(factor: number) {
+    if (inside) {
+      eye.fov = T.MathUtils.clamp(eye.fov / factor, 35, 105);
+      eye.updateProjectionMatrix();
+      draw();
+      return;
+    }
+    cam.zoom = T.MathUtils.clamp(
+      cam.zoom * factor,
+      controls.minZoom,
+      controls.maxZoom,
+    );
+    cam.updateProjectionMatrix();
+    draw();
+  }
+  function pan(on: boolean) {
+    controls.mouseButtons.LEFT = on ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+    controls.touches.ONE = on ? T.TOUCH.PAN : T.TOUCH.ROTATE;
+  }
+  function reference(evening: boolean) {
+    const hidden = overlay.visible;
+    try {
+      overlay.visible = false;
+      renderer.render(scene, inside ? eye : cam);
+      const out = document.createElement("canvas");
+      const ratio = canvas.width / canvas.height;
+      const w = (out.width = ratio > 1.15 ? 512 : ratio < 0.87 ? 384 : 448);
+      const h = (out.height = ratio > 1.15 ? 384 : ratio < 0.87 ? 512 : 448);
+      const g = out.getContext("2d")!;
+      g.fillStyle = evening ? "#efcdab" : "#d1e6f0";
+      g.fillRect(0, 0, w, h);
+      const scale = inside
+        ? Math.max(w / canvas.width, h / canvas.height)
+        : Math.min(w / canvas.width, h / canvas.height);
+      const dx = canvas.width * scale,
+        dy = canvas.height * scale;
+      g.drawImage(canvas, (w - dx) / 2, (h - dy) / 2, dx, dy);
+      return out.toDataURL("image/png").split(",")[1];
+    } finally {
+      overlay.visible = hidden;
+      draw();
+    }
+  }
+  function snapshot(title: string, subtitle: string, bg: string) {
+    const result = document.createElement("canvas");
+    const w = (result.width = Math.max(1250, canvas.width)),
+      h = Math.round((w * canvas.height) / canvas.width),
+      pad = Math.round(w * 0.044);
+    result.height = h + pad * 3;
+    const c = result.getContext("2d")!;
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, result.height);
+    const size = new T.Vector2();
+    renderer.getSize(size);
+    const ratio = renderer.getPixelRatio();
+    try {
+      renderer.setPixelRatio(1);
+      renderer.setSize(w, h, false);
+      renderer.render(scene, inside ? eye : cam);
+      c.drawImage(canvas, 0, 0, w, h);
+    } finally {
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(size.x, size.y, false);
+      draw();
+    }
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, h, w, pad * 3);
+    c.fillStyle = "#223344";
+    c.font = "bold " + Math.floor(pad * 0.56) + "px sans-serif";
+    c.fillText(title, pad, h + 1.28 * pad, w - pad * 2);
+    c.fillStyle = "#56636c";
+    c.font = Math.floor(pad * 0.41) + "px sans-serif";
+    c.fillText(subtitle, pad, h + 2.11 * pad, w - pad * 2);
+    const link = document.createElement("a");
+    link.download = "BuildAI-3D.png";
+    link.href = result.toDataURL("image/png");
+    link.click();
+  }
+  resize();
+  function dispose() {
+    closed = true;
+    watcher.disconnect();
+    cancelAnimationFrame(frame);
+    canvas.removeEventListener("pointerdown", down);
+    canvas.removeEventListener("pointerup", up);
+    canvas.removeEventListener("pointercancel", up);
+    canvas.removeEventListener("pointermove", move);
+    canvas.removeEventListener("wheel", wheel);
+    controls.removeEventListener("change", handle);
+    controls.dispose();
+    free();
+    for (const o of [shadow, overlay, line]) {
+      o.geometry.dispose();
+      o.material.dispose();
+    }
+    sun.shadow.dispose();
+    renderer.dispose();
+  }
+  return {
+    update,
+    light,
+    highlight,
+    pan,
+    zoom,
+    fit,
+    reference,
+    snapshot,
+    dispose,
+  };
+}

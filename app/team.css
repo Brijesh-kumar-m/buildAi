@@ -1,0 +1,166 @@
+.crewPage {
+  width: min(100%, 580px);
+  margin: auto;
+  min-height: 100dvh;
+  padding: 22px 14px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #202932;
+}
+.crewPage header {
+  font-size: 20px;
+  font-weight: 750;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crewPage header svg {
+  color: var(--orange);
+}
+.crewPage h1 {
+  font-size: 21px;
+  margin: 0;
+}
+.crewOffice {
+  padding: 8px;
+  margin-bottom: 16px;
+}
+.crewButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.crewButtons button {
+  background: #f3f6f6;
+  color: #203c3a;
+  min-height: 45px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.crewButtons button svg {
+  width: 18px;
+  height: 18px;
+}
+.crewButtons button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: #145843;
+  color: white;
+}
+.crewFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.crewPage .crewFields,
+.crewOffice > .crewFields {
+  padding: 16px;
+}
+.crewOffice > .crewFields {
+  max-width: 680px;
+  margin: auto;
+}
+.crewFields label {
+  display: grid;
+  gap: 5px;
+  color: #44515a;
+  font-weight: 550;
+  font-size: 14px;
+}
+.crewFields :is(input:not([type="checkbox"]), select) {
+  min-height: 46px;
+  border: 1px solid #cfd9da;
+  border-radius: 9px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+  background: white;
+  color: #202932;
+}
+.crewFields .crewCheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.crewCheck input {
+  flex: none;
+}
+.crewFields article {
+  border-top: 1px solid #dedede;
+  padding-top: 14px;
+}
+.crewFields small,
+.crewFields p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #54636a;
+}
+.crewFields [role="alert"] {
+  color: #922;
+}
+.crewTicket,
+.crewMsg {
+  background: #e6f5ef;
+  color: #104c3f;
+  padding: 14px;
+  border-radius: 10px;
+  line-height: 1.7;
+}
+.crewMsg {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 500px);
+  box-shadow: 0 5px 25px #19383524;
+}
+@media (max-width: 460px) {
+  .crewOffice .crewButtons button {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .crewOffice > .crewFields {
+    padding: 12px 6px;
+  }
+}
+.planSearch {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+.planSearch [role="status"] {
+  background: #edf7f1;
+  border-radius: 12px;
+  line-height: 1.55;
+  padding: 14px;
+  color: #145943;
+  width: 100%;
+  font-size: 14px;
+}
+.planSearch small {
+  display: block;
+  margin-bottom: 8px;
+}
+.mLights {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.mGroup .mLights + small {
+  display: block;
+  margin-top: 7px;
+  color: #58626d;
+  font-size: 12px;
+  line-height: 1.5;
+}
