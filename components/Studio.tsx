@@ -57,6 +57,8 @@ import {
   outside,
   readBrief,
   review,
+  prayerConflict,
+  prayerGap,
   roomName,
   sides,
   types,
@@ -82,6 +84,7 @@ import { study } from "../domain/study";
 import { rupees as priceLabel } from "../domain/model";
 import { candidates } from "../domain/layout";
 import { Modal, Select, useApp } from "./ui";
+import { PrayerNote } from "./PrayerNote";
 import { cadFloor } from "../domain/drafting";
 import PlanDrawing from "./PlanDrawing";
 import { tones } from "./Furniture";
@@ -97,6 +100,14 @@ type Revision = Row<"plan">;
 const floorName = (f: number, l: L) =>
   f ? l("Floor " + f, "मंज़िल " + f) : l("Ground", "नीचे की मंज़िल");
 const flagText: Record<Issue["key"], [string, string]> = {
+  prayerGap: [
+    "Keep the bathroom at least " + prayerGap + " ft from the pooja room.",
+    "बाथरूम और पूजा घर के बीच कम से कम " + prayerGap + " फुट रखें।",
+  ],
+  prayerStack: [
+    "No bathroom above or below the pooja room.",
+    "पूजा घर के ठीक ऊपर या नीचे बाथरूम न रखें।",
+  ],
   path: ["No linked doorway", "रास्ता नहीं जुड़ा"],
   stair: ["Align stairs across floors", "सभी मंज़िलों पर सीढ़ी मिलाएँ"],
   small: ["Smaller than design target", "सुझाए माप से छोटा"],
@@ -204,8 +215,12 @@ function BriefForm({
     if (!options.length)
       return fail(
         l(
-          "No suitable layout found. Review the space, rooms and floors or try without parking.",
-          "इन मापों में विकल्प नहीं मिला। कमरों की संख्या, मंज़िलें या पार्किंग की ज़रूरत जाँचें।",
+          b.pooja
+            ? "No suitable layout with a separate pooja room. Check space, floor count or parking."
+            : "No suitable layout found. Review the space, rooms and floors or try without parking.",
+          b.pooja
+            ? "पूजा घर अलग रखकर नक्शा नहीं मिला। जगह, मंज़िलें या पार्किंग बदलकर देखें।"
+            : "इन मापों में विकल्प नहीं मिला। कमरों की संख्या, मंज़िलें या पार्किंग की ज़रूरत जाँचें।",
         ),
       );
     apply(b, options);
@@ -310,6 +325,18 @@ function BriefForm({
             </button>
           ))}
         </div>
+        {b.pooja && (
+          <p className="hint">
+            {l(
+              "Pooja room · Keep bathrooms at least " +
+                prayerGap +
+                " ft away and never directly above or below. Set the road direction to prefer north-east.",
+              "पूजा घर से बाथरूम कम से कम " +
+                prayerGap +
+                " फुट दूर रहेगा और ठीक ऊपर या नीचे नहीं होगा। सड़क की दिशा चुनने पर उत्तर-पूर्व को प्राथमिकता मिलेगी।",
+            )}
+          </p>
+        )}
         <div className="subhead">
           {l(
             "Setbacks in feet · standing on the road facing the plot",
@@ -938,6 +965,7 @@ export default function Studio({ p }: { p: Project }) {
     <Approved p={p} current={approvedOpen} restore={restoreApproved} />
   );
   const issues = useMemo(() => (model ? review(model) : []), [model]);
+  const conflict = model && prayerConflict(model);
   const brief = model?.brief ?? start.b;
   const rows = model?.floors[floor] || [];
   const selectedRoom = rows.find((r) => r.id === selected);
@@ -1030,7 +1058,14 @@ export default function Studio({ p }: { p: Project }) {
   function problem(m: Building) {
     const code =
       geometry(m) || (!buildingSchema.safeParse(m).success ? "INVALID" : "");
-    return code ? l(...(failure[code] || failure.INVALID)) : "";
+    if (code) return l(...(failure[code] || failure.INVALID));
+    if (!conflict && prayerConflict(m)) {
+      const issue = review(m).find(
+        (x) => x.key === "prayerStack" || x.key === "prayerGap",
+      )!;
+      return l(...flagText[issue.key]);
+    }
+    return "";
   }
   function commit(next: Building, id = selected) {
     if (locked || !model) return false;
@@ -1129,7 +1164,7 @@ export default function Studio({ p }: { p: Project }) {
     if (final && !err) commit(next);
   }
   async function persist() {
-    if (!model || busy || locked || (lock && issues.length)) return;
+    if (!model || busy || locked || conflict || (lock && issues.length)) return;
     if (
       lock &&
       !confirm(
@@ -1473,6 +1508,7 @@ export default function Studio({ p }: { p: Project }) {
                 {l("Requirements", "ज़रूरतें बदलें")}
               </button>
             </div>
+            <PrayerNote model={model} hi={hi} />
             {approval}
             {previous && (
               <button
@@ -2069,8 +2105,8 @@ export default function Studio({ p }: { p: Project }) {
             )}
             <p>
               {l(
-                "Room and opening sizes are preliminary. No local code, road clearance, structural, Vastu or services check has been performed.",
-                "कमरों और खिड़कियों का माप शुरुआती है। स्थानीय नियम, सड़क से दूरी, ढाँचा, वास्तु और सर्विस की जाँच बाकी है।",
+                "Room sizes are preliminary. Verify local rules, road clearance, structure, services and other Vastu preferences.",
+                "कमरों और खिड़कियों का माप शुरुआती है। स्थानीय नियम, सड़क से दूरी, ढाँचा, सर्विस और वास्तु की बाकी पसंद जाँचें।",
               )}
             </p>
             <p>{note(l)}</p>
@@ -2107,18 +2143,27 @@ export default function Studio({ p }: { p: Project }) {
             {l("Lock this concept", "इस नक्शे को पक्का करें")}
           </label>
           <p className="hint">
-            {issues.length
+            {conflict
               ? l(
-                  "Save a draft now. Review warnings before locking.",
-                  "कच्चा नक्शा सेव कर सकते हैं। पक्का करने से पहले चेतावनियाँ जाँचें।",
+                  "Move the pooja room away from the bathroom before saving.",
+                  "सेव करने से पहले पूजा घर और बाथरूम अलग करें।",
                 )
-              : l(
-                  "Older versions remain unchanged. A lock records your choice, not statutory approval.",
-                  "पुराने नक्शे सुरक्षित रहेंगे। पक्का करना आपकी पसंद दर्ज करता है। सरकारी मंज़ूरी अलग से चाहिए।",
-                )}
+              : issues.length
+                ? l(
+                    "Save a draft now. Review warnings before locking.",
+                    "कच्चा नक्शा सेव कर सकते हैं। पक्का करने से पहले चेतावनियाँ जाँचें।",
+                  )
+                : l(
+                    "Older versions remain unchanged. A lock records your choice, not statutory approval.",
+                    "पुराने नक्शे सुरक्षित रहेंगे। पक्का करना आपकी पसंद दर्ज करता है। सरकारी मंज़ूरी अलग से चाहिए।",
+                  )}
           </p>
           <div className="submit">
-            <button disabled={busy} className="btn primary" onClick={persist}>
+            <button
+              disabled={busy || conflict}
+              className="btn primary"
+              onClick={persist}
+            >
               <Save size={16} />
               {l("Save version", "नक्शा सेव करें")}
             </button>

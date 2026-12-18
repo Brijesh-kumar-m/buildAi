@@ -388,10 +388,54 @@ export function openings(b: Brief, rooms: Room[], floor: number) {
   }
   return { entry, seen, result };
 }
+// Product preference in feet, measured between the nearest room edges.
+// It is independent of the compass and is not a building code.
+export const prayerGap = 5;
+export function distanceBetween(a: Rect, b: Rect) {
+  return Math.hypot(
+    Math.max(0, a.x - endX(b), b.x - endX(a)),
+    Math.max(0, a.y - endY(b), b.y - endY(a)),
+  );
+}
+export function prayerChecks(m: Building) {
+  const baths = m.floors.flatMap((rs, i) =>
+    rs.filter((r) => r.type === "Bath").map((r) => ({ r, i })),
+  );
+  return m.floors.flatMap((rs, floor) =>
+    rs
+      .filter((r) => r.type === "Pooja")
+      .map((room) => {
+        const gaps = baths
+          .filter((x) => x.i === floor)
+          .map((x) => distanceBetween(room, x.r));
+        const gap = gaps.length ? Math.min(...gaps) : undefined;
+        const stacked = baths.some((x) => x.i !== floor && overlap(room, x.r));
+        return {
+          floor,
+          room,
+          gap,
+          stacked,
+          near: gap !== undefined && gap + 1e-8 < prayerGap,
+        };
+      }),
+  );
+}
+export const prayerConflict = (m: Building) =>
+  prayerChecks(m).some((x) => x.near || x.stacked);
+
 export type Issue = {
   floor: number;
   room?: Room;
-  key: "path" | "stair" | "small" | "program" | "light" | "front" | "parking";
+  key:
+    | "prayerGap"
+    | "prayerStack"
+    | "path"
+    | "stair"
+    | "small"
+    | "program"
+    | "light"
+    | "front"
+    | "parking";
 };
 export function review(m: Building) {
   const issues: Issue[] = [],
@@ -410,6 +454,10 @@ export function review(m: Building) {
     (b.pooja && !count("Pooja"))
   )
     issues.push({ floor: 0, key: "program" });
+  for (const { floor, room, near, stacked } of prayerChecks(m)) {
+    if (near) issues.push({ floor, room, key: "prayerGap" });
+    if (stacked) issues.push({ floor, room, key: "prayerStack" });
+  }
   const anchor = m.floors[0].find((x) => x.type === "Stairs");
   for (const [f, rooms] of m.floors.entries()) {
     const access = openings(b, rooms, f);
@@ -485,7 +533,7 @@ export function readBrief(text: string): Partial<Brief> {
     kitchen: "kitchen|रसोई|किचन",
     dining: "dining|खाने की जगह",
     stairs: "stairs?|सीढ़ी",
-    pooja: "pooja|puja|पूजा",
+    pooja: "pooja|puja|पूजा|mandir|मंदिर",
     store: "store|स्टोर",
     garden: "garden|बगीचा",
     balcony: "balcony|बालकनी",

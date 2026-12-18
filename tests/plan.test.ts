@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { examples } from "../server/demo";
 import { of, today } from "../domain/model";
 import {
+  prayerChecks,
+  prayerConflict,
+  prayerGap,
+  directions,
   fromProject,
   geometry,
   review,
@@ -18,6 +22,7 @@ import {
   dimensions,
 } from "../domain/plan";
 import { moveWall, resize, swap, splitRoom, patchRoom } from "../domain/edit";
+import { prayerDirection } from "../domain/vastu";
 import { candidates } from "../domain/layout";
 process.env.BUILDAI_DATA = mkdtempSync(join(tmpdir(), "buildai-2d-"));
 const projects = examples().projects;
@@ -168,6 +173,22 @@ test("Plan revisions are append-only, project-scoped, server validated and inclu
     version: 1,
     data,
   };
+  const invalid = structuredClone(model);
+  const bath = invalid.floors[0].find((r) => r.type === "Bath")!;
+  const neighbour = invalid.floors[0].find(
+    (r) =>
+      r.type !== "Bath" &&
+      (r.y + r.h === bath.y || r.y === bath.y + bath.h) &&
+      r.x < bath.x + bath.w &&
+      r.x + r.w > bath.x,
+  )!;
+  neighbour.type = "Pooja";
+  assert.ok(prayerConflict(invalid));
+  assert.throws(
+    () =>
+      mutate(s, { ...input, data: { ...data, locked: false, model: invalid } }),
+    /PLAN/,
+  );
   const first = mutate(s, input);
   assert.throws(() => mutate(b, { ...input, version: 0 }), /MISSING/);
   assert.throws(() => mutate(s, { ...input, id: first, version: 2 }), /PLAN/);
@@ -240,4 +261,76 @@ test("A narrow two-level 15 × 40 ft home fits without a parking bay", () => {
     assert.equal(m.floors.flat().filter((r) => r.type === "Bedroom").length, 2);
     assert.ok(m.floors[0].some((r) => r.type === "Dining" && r.flow));
   }
+});
+
+test("Pooja clearance blocks a shared wall, corner, small gap and a bathroom on another level", () => {
+  const m = candidates(base)[0];
+  const p = {
+    id: "prayer",
+    name: "",
+    type: "Pooja" as const,
+    x: 0,
+    y: 0,
+    w: 5,
+    h: 5,
+  };
+  const bath = { ...p, type: "Bath" as const, id: "wc" };
+  for (const [x, y, blocked] of [
+    [5, 0, true],
+    [5, 5, true],
+    [8, 8, true],
+    [9.99, 0, true],
+    [10, 0, false],
+    [8, 9, false],
+  ] as const) {
+    const edit = { ...m, floors: [[p, { ...bath, x, y }], []] };
+    assert.equal(prayerConflict(edit), blocked);
+    assert.equal(
+      review(edit).some((i) => i.key === "prayerGap"),
+      blocked,
+    );
+  }
+  for (const floors of [
+    [[p], [{ ...bath, x: 4.99 }]],
+    [[bath], [p]],
+  ]) {
+    assert.ok(review({ ...m, floors }).some((i) => i.key === "prayerStack"));
+  }
+  assert.equal(
+    prayerConflict({ ...m, floors: [[p], [{ ...bath, x: 6 }]] }),
+    false,
+  );
+  assert.equal(readBrief("mandir").pooja, true);
+  assert.equal(readBrief("मंदिर").pooja, true);
+});
+test("Two or more safe choices for all eight road directions, with no guess for an unknown road", () => {
+  for (const road of directions) {
+    const brief = { ...base, road };
+    const options = candidates(brief);
+    assert.ok(options.length >= 2, road);
+    for (const m of options) {
+      const checks = prayerChecks(m);
+      assert.equal(checks.length, 1);
+      assert.ok((checks[0].gap ?? Infinity) >= prayerGap);
+      assert.equal(checks[0].stacked, false);
+      assert.deepEqual(review(m), []);
+    }
+    assert.equal(
+      prayerDirection(brief, { x: 13, y: 40, w: 4, h: 4 }),
+      road === "Unspecified" ? undefined : road,
+    );
+  }
+  assert.equal(
+    prayerDirection({ ...base, road: "North" }, { x: 0, y: 36, w: 4, h: 4 }),
+    "North East",
+  );
+  assert.equal(
+    prayerDirection({ ...base, road: "South" }, { x: 26, y: 10, w: 4, h: 4 }),
+    "North East",
+  );
+  assert.ok(
+    candidates(base).some(
+      (m) => prayerDirection(base, prayerChecks(m)[0].room) === "North East",
+    ),
+  );
 });

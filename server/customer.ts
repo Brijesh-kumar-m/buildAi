@@ -17,6 +17,7 @@ import type {
 } from "../domain/customer";
 import type { Project } from "../domain/model";
 import { of } from "../domain/model";
+import { prayerConflict } from "../domain/plan";
 import { preference } from "../domain/choices";
 import { designValue } from "../domain/scope";
 
@@ -148,7 +149,8 @@ export function manage(token: string, input: unknown): OwnerView {
     let code: string | undefined;
     if (v.op === "issue" || v.op === "edit") {
       const s = selection.parse(v.settings);
-      choices(p, s);
+      if (choices(p, s).some((r) => prayerConflict(r.model)))
+        throw Error("PLAN");
       const files = shareable(p);
       if (s.files.some((id) => !files.some((f) => f.id === id)))
         throw Error("MISSING");
@@ -417,6 +419,7 @@ export function customerReply(token: string, input: unknown) {
       )
         throw Error("CONFLICT");
       if (v.decision === "Approved") {
+        if (prayerConflict(r.model)) throw Error("PLAN");
         const signals = preference(
           r.model,
           list.filter((x) => x.id !== r.id).map((x) => x.model),

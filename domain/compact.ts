@@ -1,3 +1,4 @@
+import { placePrayerRoom } from "./vastu";
 import {
   openings,
   type Room,
@@ -7,7 +8,6 @@ import {
   fmt,
   box,
   minimum,
-  review,
   geometry,
   buildingSchema,
 } from "./plan";
@@ -360,12 +360,9 @@ export function compactPlan(b: Brief, variant: number): Building | undefined {
     }
     if (floors.length === b.floors && (!best || cost < best.score)) {
       const m: Building = { format: 1, brief: b, variant, floors };
-      if (
-        !geometry(m) &&
-        !review(m).length &&
-        buildingSchema.safeParse(m).success
-      )
-        best = { score: cost, model: m };
+      const placed = !geometry(m) && placePrayerRoom(m);
+      if (placed && buildingSchema.safeParse(placed).success)
+        best = { score: cost, model: placed };
     }
   }
   return best?.model;

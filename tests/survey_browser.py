@@ -27,6 +27,10 @@ with sync_playwright() as w:
     print("PASS mobile parcel editor")
     click("Generate layouts")
     expect(p.locator("dialog")).to_have_count(0,timeout=10000)
+    note=p.locator(".prayerNote").first
+    expect(note).to_have_attribute("data-warning","false")
+    expect(note).to_contain_text("Nearest bathroom")
+    print("PASS",note.inner_text())
     panel=p.locator(".cadTools")
     panel.locator("summary").click()
     panel.locator("select").nth(1).select_option("MEASURE")

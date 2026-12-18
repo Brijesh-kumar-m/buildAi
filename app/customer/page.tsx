@@ -10,7 +10,8 @@ import Customer3D from "../../components/Customer3D";
 import PlanDrawing from "../../components/PlanDrawing";
 import { Facade, Interior } from "../../components/Facades";
 import { roomKey } from "../../domain/scope";
-import { roomName } from "../../domain/plan";
+import { PrayerNote } from "../../components/PrayerNote";
+import { prayerConflict, roomName } from "../../domain/plan";
 import { rupees as rs } from "../../domain/model";
 import { customerAPI as api, type CustomerView } from "../../domain/customer";
 export default function Customer() {
@@ -415,6 +416,7 @@ export default function Customer() {
                 {letter} · {d.name}{" "}
                 {d.id === data.approvedId ? "✓ " + l("Approved", "मंज़ूर") : ""}
               </h2>
+              <PrayerNote model={d.model} hi={hi} />
               {d.estimate !== undefined && (
                 <p>
                   {l("Initial design estimate", "डिज़ाइन का शुरुआती अंदाज़ा")} ·{" "}
@@ -617,7 +619,7 @@ export default function Customer() {
                   </button>
                   <button
                     className="btn primary"
-                    disabled={busy}
+                    disabled={busy || prayerConflict(d.model)}
                     onClick={() => reply("Approved")}
                   >
                     {l("Approve drawing", "नक्शा मंज़ूर")}

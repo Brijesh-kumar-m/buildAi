@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { KeyRound, Copy, ChevronRight, RefreshCw } from "lucide-react";
+import { prayerConflict } from "../domain/plan";
 import { type Project } from "../domain/model";
 import {
   customerAPI,
@@ -270,8 +271,15 @@ export default function CustomerAccess({
                 >
                   <option value="">{l("No drawing", "कोई नक्शा नहीं")}</option>
                   {drawings.map((r) => (
-                    <option key={r.id} value={r.id}>
+                    <option
+                      key={r.id}
+                      value={r.id}
+                      disabled={prayerConflict(r.model)}
+                    >
                       {r.name}
+                      {prayerConflict(r.model)
+                        ? l(" · Check pooja room", " · पूजा घर जाँचें")
+                        : ""}
                       {r.kind === "design" ? " · v" + r.revision : ""}
                     </option>
                   ))}
@@ -296,8 +304,15 @@ export default function CustomerAccess({
                         {drawings
                           .filter((d) => d.id !== settings.drawing)
                           .map((d) => (
-                            <option key={d.id} value={d.id}>
+                            <option
+                              key={d.id}
+                              value={d.id}
+                              disabled={prayerConflict(d.model)}
+                            >
                               {d.name}
+                              {prayerConflict(d.model)
+                                ? l(" · Check pooja room", " · पूजा घर जाँचें")
+                                : ""}
                               {d.kind === "design" ? " · v" + d.revision : ""}
                             </option>
                           ))}

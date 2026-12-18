@@ -1,4 +1,5 @@
 import { compactPlan } from "./compact";
+import { placePrayerRoom } from "./vastu";
 import {
   type Space,
   type Room,
@@ -12,7 +13,6 @@ import {
   endX,
   geometry,
   buildingSchema,
-  review,
 } from "./plan";
 
 type Bay = { x: number; w: number; y: number; h: number };
@@ -310,7 +310,8 @@ export function classic(b: Brief, variant: number) {
         }
         if (floors.length < b.floors || (best && score >= best.score)) continue;
         const model: Building = { format: 1, brief: b, variant, floors };
-        if (!geometry(model) && !review(model).length) best = { score, model };
+        const placed = !geometry(model) && placePrayerRoom(model);
+        if (placed) best = { score, model: placed };
       }
     }
   }

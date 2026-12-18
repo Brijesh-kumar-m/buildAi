@@ -2008,3 +2008,23 @@ input::file-selector-button {
     overflow: auto;
   }
 }
+
+.prayerNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 8px 0;
+  padding: 9px 13px;
+  border-left: 3px solid #b07a30;
+  background: #fff8ec;
+  color: #704819;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.prayerNote[data-warning="true"] {
+  background: #fff0ed;
+  color: #952e1a;
+  border-color: #c44429;
+}

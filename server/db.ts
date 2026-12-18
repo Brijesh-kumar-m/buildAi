@@ -36,6 +36,7 @@ import {
   type FileRef,
 } from "../domain/model";
 import { fingerprint, learn } from "../domain/choices";
+import { prayerConflict } from "../domain/plan";
 import { buildingSchema, geometry, review } from "../domain/plan";
 import { takeoff, designValue, type ReviewData } from "../domain/scope";
 import { examples } from "./demo";
@@ -827,7 +828,8 @@ function change(
       if (row.kind === "decision" && action !== "invite" && action !== "revoke")
         throw Error("INVALID");
       if (row.kind === "design") {
-        if (key || upload || geometry(row.model)) throw Error("PLAN");
+        if (key || upload || geometry(row.model) || prayerConflict(row.model))
+          throw Error("PLAN");
         const items = takeoff(row.model);
         if (
           items.length !== row.prices.length ||
@@ -847,7 +849,8 @@ function change(
         row.date = today();
       }
       if (row.kind === "plan") {
-        if (key || upload || geometry(row.model)) throw Error("PLAN");
+        if (key || upload || geometry(row.model) || prayerConflict(row.model))
+          throw Error("PLAN");
         const history = of(p!, "plan");
         if (row.parentId && !history.some((r) => r.id === row.parentId))
           throw Error("MISSING");
