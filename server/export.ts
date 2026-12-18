@@ -4,7 +4,7 @@ import { ZipFile } from "yazl";
 import { Readable } from "node:stream";
 import { resolve } from "node:path";
 import { db, requireUser, snapshot } from "./db";
-import { of } from "../domain/model";
+import { of, payroll } from "../domain/model";
 function stream(zip: ZipFile) {
   const output = zip.outputStream as Readable;
   zip.on("error", (err) => output.destroy(err));
@@ -29,6 +29,10 @@ const sourceFiles = [
   "tests/team.test.ts",
   "tests/team_browser.py",
   "components/PocketBook.tsx",
+  "components/SiteOps.tsx",
+  "domain/inventory.ts",
+  "tests/ops.test.ts",
+  "tests/ops_browser.py",
   "components/SupplyDesk.tsx",
   "tests/siteplus.test.ts",
   "tests/siteplus_browser.py",
@@ -198,7 +202,37 @@ export function exportRecords(session: string) {
   const records = [
     ["Date", "Project", "Type", "Category or milestone", "Amount INR"],
   ];
+  const trades = [
+    [
+      "Site",
+      "Name",
+      "Work",
+      "Total",
+      "Approved",
+      "Deducted",
+      "Paid",
+      "Due (negative = advance)",
+      "Unfinished",
+    ],
+  ];
   for (const p of state.projects) {
+    for (const w of of(p, "worker"))
+      if (w.work) {
+        const t = payroll(p, w);
+        trades.push([
+          p.name,
+          w.name,
+          w.work,
+          ...[
+            w.rate,
+            t.approved,
+            t.deductions,
+            t.paid,
+            t.balance,
+            t.remainingContract,
+          ].map(String),
+        ]);
+      }
     for (const b of accounts(p).bills) {
       const m = b.purchase;
       suppliers.push([
@@ -248,6 +282,7 @@ export function exportRecords(session: string) {
       )
       .join("\r\n");
   for (const [name, rows] of Object.entries({
+    "subcontracts.csv": trades,
     "ledger.csv": records,
     "supplier-bills.csv": suppliers,
     "supplier-payments.csv": cash,

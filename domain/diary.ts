@@ -15,12 +15,14 @@ export function fieldSite(p: Project): Site {
     id: p.id,
     clientId: p.clientId,
     name: p.name,
-    workers: of(p, "worker").map(({ id, name, model, rate }) => ({
-      id,
-      name,
-      model,
-      rate,
-    })),
+    workers: of(p, "worker")
+      .filter((w) => !w.work)
+      .map(({ id, name, model, rate }) => ({
+        id,
+        name,
+        model,
+        rate,
+      })),
     materials: of(p, "material").map(({ id, name, unit }) => ({
       id,
       name,

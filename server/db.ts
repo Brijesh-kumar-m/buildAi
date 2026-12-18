@@ -1,3 +1,4 @@
+import { warehouse, stored } from "../domain/inventory";
 import { projectSchedule, ordered, shiftDate, span } from "../domain/schedule";
 import {
   managed,
@@ -432,7 +433,20 @@ function check(p: Project) {
       }
     }
   }
-  for (const w of of(p, "worker")) payroll(p, w);
+  for (const w of of(p, "worker")) {
+    const t = payroll(p, w);
+    if (w.work) {
+      if (
+        w.model !== "Contract" ||
+        !w.rate ||
+        t.remainingContract < 0 ||
+        t.earned < 0 ||
+        Math.round((t.paid + t.deductions) * 100) > Math.round(w.rate * 100) ||
+        of(p, "attendance").some((r) => r.workerId === w.id)
+      )
+        throw Error("SETTLEMENT");
+    } else if (t.approved || t.deductions) throw Error("SETTLEMENT");
+  }
   if (of(p, "terms").length > 1) throw Error("DUPLICATE");
   for (const k of ["material", "worker"] as const) {
     const names = of(p, k).map((x) => x.name.toLowerCase());
@@ -861,15 +875,38 @@ function change(
         row.kind === "material" &&
         old?.kind === "material" &&
         (old.unit !== row.unit || old.name !== row.name) &&
-        of(p, "movement").some((m) => m.materialId === old.id && m.transfer)
+        of(p, "movement").some(
+          (m) => m.materialId === old.id && (m.transfer || stored(m.type)),
+        )
       )
         throw Error("TRANSFER");
+      if (
+        row.kind === "worker" &&
+        old?.kind === "worker" &&
+        old.work !== row.work &&
+        of(p!, "wage").some((x) => x.workerId === row.id)
+      )
+        throw Error("SETTLEMENT");
+      if (row.kind === "wage") {
+        if (old?.kind === "wage" && old.workerId !== row.workerId)
+          throw Error("SETTLEMENT");
+        if (
+          (row.type === "Deduction" && !row.notes.trim()) ||
+          (row.date > today() &&
+            of(p!, "worker").some((w) => w.id === row.workerId && w.work))
+        )
+          throw Error("SETTLEMENT");
+      }
       if (row.kind === "movement") {
+        if (stored(row.type) && action !== "storeMove") throw Error("INVALID");
+        if (row.type === "Wastage" && (!row.notes.trim() || row.date > today()))
+          throw Error("INVALID");
         if (row.transfer && action !== "transfer") throw Error("INVALID");
         if (row.orderRef && action !== "receiveOrder") throw Error("INVALID");
         if (
           old?.kind === "movement" &&
-          (old.transfer ||
+          (stored(old.type) ||
+            old.transfer ||
             old.orderRef ||
             of(p!, "order").some((o) => o.movementId === old.id) ||
             of(p!, "supplierPay").some((s) => s.purchaseId === old.id))
@@ -920,7 +957,25 @@ function change(
       return row.id;
     }
     let key = p.id;
-    if (action === "transfer") {
+    if (action === "storeMove") {
+      const r = z
+        .object({
+          materialId: z.uuid(),
+          type: z.enum(["To warehouse", "From warehouse"]),
+          quantity: schemas.movement.shape.quantity,
+          own: z.literal(true),
+          notes: schemas.movement.shape.notes,
+        })
+        .parse(data);
+      const m = of(p, "material").find((m) => m.id === r.materialId);
+      if (!m) throw Error("MISSING");
+      if (
+        r.type === "From warehouse" &&
+        r.quantity > warehouse(projects(org), m)
+      )
+        throw Error("STOCK");
+      key = save("movement", { ...r, date: today() });
+    } else if (action === "transfer") {
       const details = z
         .object({
           materialId: z.uuid(),
@@ -1461,12 +1516,14 @@ export function crewView(key: string) {
       due,
     })),
     workers: supervisor
-      ? of(p, "worker").map((w) => ({
-          id: w.id,
-          name: w.name,
-          piece: w.model === "Piece rate",
-          mark: marks.find((m) => m.workerId === w.id)?.status,
-        }))
+      ? of(p, "worker")
+          .filter((w) => !w.work)
+          .map((w) => ({
+            id: w.id,
+            name: w.name,
+            piece: w.model === "Piece rate",
+            mark: marks.find((m) => m.workerId === w.id)?.status,
+          }))
       : [],
     stock: supervisor
       ? of(p, "material").map((m) => ({
@@ -1562,7 +1619,7 @@ export function crewWrite(key: string, input: unknown) {
       },
     });
   const worker = of(p, "worker").find((w) => w.id === q.id);
-  if (!worker) throw Error("MISSING");
+  if (!worker || worker.work) throw Error("MISSING");
   if (of(p, "attendance").some((m) => m.date === day && m.workerId === q.id))
     throw Error("MARKED");
   if (worker.model === "Piece rate" && q.status !== "Absent" && !q.units)

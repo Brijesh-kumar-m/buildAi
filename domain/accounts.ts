@@ -37,8 +37,11 @@ export function accounts(p: Project) {
   }));
   const wageDue = sum(workers, (w) => Math.max(0, w.balance));
   const advance = sum(workers, (w) => Math.max(0, -w.balance));
-  const commitments = sum(of(p, "order"), (o) =>
-    line({ quantity: remaining(o), rate: o.rate }),
+  const commitments = round(
+    sum(workers, (w) => w.remainingContract) +
+      sum(of(p, "order"), (o) =>
+        line({ quantity: remaining(o), rate: o.rate }),
+      ),
   );
   const paidOut = round(t.spent - supplierDue);
   const cash = round(t.received - paidOut);
@@ -55,7 +58,18 @@ export function accounts(p: Project) {
       : undefined;
   const margin =
     profit === undefined ? undefined : round((100 * profit) / p.contractValue);
-  const need = Math.max(0, round(supplierDue + wageDue + commitments - cash));
+  const need = Math.max(
+    0,
+    round(
+      supplierDue +
+        wageDue +
+        commitments -
+        sum(workers, (w) =>
+          Math.min(w.remainingContract, Math.max(0, -w.balance)),
+        ) -
+        cash,
+    ),
+  );
   return {
     bills,
     supplierDue,

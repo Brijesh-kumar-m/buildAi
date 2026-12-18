@@ -159,7 +159,7 @@ export function report(
     pair("Wages due", rs(a.wageDue));
     pair("Unadjusted advances", rs(a.advance));
     pair("Cost including earned wages", rs(a.incurred));
-    pair("Unreceived orders", rs(a.commitments));
+    pair("Pending orders and contracts", rs(a.commitments));
     pair(
       "Other future cost",
       a.extra === undefined ? "Not estimated" : rs(a.extra),

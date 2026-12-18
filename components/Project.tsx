@@ -1,3 +1,4 @@
+import { InventoryTools, Trades } from "./SiteOps";
 import { Transfer } from "./SupplyDesk";
 import CustomerAccess from "./CustomerAccess";
 import { WhatsAppUpdate } from "./Accounts";
@@ -458,7 +459,10 @@ function Module({ p }: { p: Project }) {
                         : ""}
               </b>
               {r.kind === "movement" &&
-              (r.transfer ||
+              (r.type === "To warehouse" ||
+                r.type === "From warehouse" ||
+                r.type === "Wastage" ||
+                r.transfer ||
                 r.orderRef ||
                 of(p, "order").some((o) => o.movementId === r.id) ||
                 of(p, "supplierPay").some((s) => s.purchaseId === r.id)) ? (
@@ -603,6 +607,7 @@ function Module({ p }: { p: Project }) {
               {add("movement", l("Stock entry", "स्टॉक एंट्री"))}
             </>,
           )}
+          <InventoryTools key={p.id} p={p} />
           <Transfer p={p} key={p.id} />
           {!t.stock.length ? (
             <Blank
@@ -672,6 +677,7 @@ function Module({ p }: { p: Project }) {
             [l("Paid", "दिया"), sum(workers, (w) => payroll(p, w).paid)],
           ]}
         />
+        <Trades key={p.id} p={p} />
         <section className="panel pad">
           {head(
             <>
@@ -693,11 +699,11 @@ function Module({ p }: { p: Project }) {
                   <div className="record" key={w.id}>
                     <div className="flex1">
                       <strong>
-                        {w.name} · {v(w.role)}
+                        {w.name} · {w.work || v(w.role)} {w.group}
                       </strong>
                       <small>
-                        {v(w.model)} · {rs(w.rate)} · {pay.days}{" "}
-                        {l("days", "दिन")} · {w.phone}
+                        {v(w.model)} · {rs(w.rate)} · {w.work ? "" : pay.days}{" "}
+                        {w.work ? "" : l("days", "दिन")} · {w.phone}
                       </small>
                       <small>
                         {l("Paid ", "दिया ") + rs(pay.paid)} ·{" "}

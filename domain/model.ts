@@ -82,6 +82,9 @@ export const moves = [
   "Return",
   "Add stock",
   "Reduce stock",
+  "Wastage",
+  "To warehouse",
+  "From warehouse",
 ] as const;
 export const docTypes = [
   "Drawing",
@@ -274,6 +277,8 @@ export const schemas = {
     role: name,
     rate: money,
     model: z.enum(wageModels),
+    work: str.optional(),
+    group: str.optional(),
   }),
   attendance: z.object({
     ...common,
@@ -284,7 +289,7 @@ export const schemas = {
   wage: z.object({
     ...transaction,
     workerId: id,
-    type: z.enum(["Wage", "Advance"]),
+    type: z.enum(["Wage", "Advance", "Work approved", "Deduction"]),
   }),
   expense: z.object({ ...transaction, category: z.enum(categories) }),
   payment: z.object({
@@ -389,13 +394,19 @@ export function line(item: { quantity: number; rate: number }) {
   return n / 100;
 }
 export const sign = (x: Row<"movement">) =>
-  ["Return", "Consumption", "Reduce stock"].includes(x.type) ? -1 : 1;
+  ["Return", "Consumption", "Reduce stock", "Wastage", "To warehouse"].includes(
+    x.type,
+  )
+    ? -1
+    : 1;
 export function totals(p: ProjectInput & { rows: Row[] }) {
   const payments = of(p, "payment"),
     expenses = of(p, "expense"),
     items = of(p, "boq"),
     movements = of(p, "movement"),
-    wages = of(p, "wage");
+    wages = of(p, "wage").filter(
+      (x) => x.type === "Wage" || x.type === "Advance",
+    );
   const received = sum(payments, (x) => x.amount);
   const costs = [
     ...expenses.map((x) => ({
@@ -485,20 +496,40 @@ export function payroll(p: Project, w: Row<"worker">) {
   const days = sum(records, (x) =>
     x.status === "Present" ? 1 : x.status === "Half day" ? 0.5 : 0,
   );
-  const paid = sum(
-    of(p, "wage").filter((x) => x.workerId === w.id),
+  const entries = of(p, "wage").filter((x) => x.workerId === w.id);
+  const approved = sum(
+    entries.filter((x) => x.type === "Work approved"),
     (x) => x.amount,
   );
-  const earned = line({
-    quantity:
-      w.model === "Daily"
-        ? days
-        : w.model === "Contract"
-          ? 1
-          : sum(records, (x) => x.units),
-    rate: w.rate,
-  });
-  return { days, paid, earned, balance: round(earned - paid) };
+  const deductions = sum(
+    entries.filter((x) => x.type === "Deduction"),
+    (x) => x.amount,
+  );
+  const paid = sum(
+    entries.filter((x) => x.type === "Wage" || x.type === "Advance"),
+    (x) => x.amount,
+  );
+  const gross = w.work
+    ? approved
+    : line({
+        quantity:
+          w.model === "Daily"
+            ? days
+            : w.model === "Contract"
+              ? 1
+              : sum(records, (x) => x.units),
+        rate: w.rate,
+      });
+  const earned = round(gross - deductions);
+  return {
+    days,
+    paid,
+    earned,
+    approved,
+    deductions,
+    remainingContract: w.work ? round(w.rate - approved) : 0,
+    balance: round(earned - paid),
+  };
 }
 export const authSchema = z.object({
   name,
@@ -518,6 +549,7 @@ export const requestSchema = z.object({
     "attendance",
     "priceDesign",
     "receiveOrder",
+    "storeMove",
     "transfer",
     "schedule",
     "retime",

@@ -75,6 +75,7 @@ function fail(e: unknown) {
     "STOCK",
     "TRANSFER",
     "SCAN",
+    "SETTLEMENT",
     "PAYABLE",
     "DELIVERY",
     "DISCOUNT",

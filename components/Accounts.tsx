@@ -502,14 +502,20 @@ export function Accounts({ p }: { p: Project }) {
             l("Cost including earned wages", "अब तक की लागत, मज़दूरी समेत"),
             a.incurred,
           )}
-          {pair(l("Orders yet to arrive", "आने वाले ऑर्डर"), a.commitments)}
+          {pair(
+            l("Pending orders and contracts", "बाकी ऑर्डर और ठेके"),
+            a.commitments,
+          )}
           {pair(l("Estimate", "खर्च का पुराना अंदाज़ा"), t.estimate)}
           {a.extra !== undefined &&
             pair(l("Other costs still ahead", "बाकी काम का अलग खर्च"), a.extra)}
           {a.total !== undefined && pair(l("Total cost", "कुल लागत"), a.total)}
           {a.need > 0 &&
             pair(
-              l("Cash shortfall incl. orders", "उधार और ऑर्डर के लिए कम पड़ेंगे"),
+              l(
+                "Cash shortfall incl. orders and contracts",
+                "उधार, ठेके और ऑर्डर के लिए कम पड़ेंगे",
+              ),
               a.need,
             )}
         </div>
@@ -565,8 +571,8 @@ export function Accounts({ p }: { p: Project }) {
             </label>
             <small>
               {l(
-                "Exclude recorded costs, wages due and pending orders. Update as work advances.",
-                "दर्ज खर्च, लेबर का बकाया और आने वाले ऑर्डर फिर से न जोड़ें। काम बढ़ने पर अंदाज़ा बदलें।",
+                "Exclude recorded costs, wages due and pending orders or contracts. Update as work advances.",
+                "दर्ज खर्च, लेबर का बकाया और बाकी ऑर्डर और ठेके फिर से न जोड़ें। काम बढ़ने पर अंदाज़ा बदलें।",
               )}{" "}
               {a.forecast && day(a.forecast.date, true)}
             </small>

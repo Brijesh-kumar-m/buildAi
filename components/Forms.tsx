@@ -539,7 +539,7 @@ export function AddProject() {
 function Attendance({ p }: { p: Project }) {
   const { l, save, v, open, hi } = useApp(),
     confirm = useConfirm(),
-    workers = of(p, "worker");
+    workers = of(p, "worker").filter((x) => !x.work);
   const [date, set] = useState(today()),
     [data, change] = useState<
       Record<string, { status: string; units: number }>
@@ -997,7 +997,15 @@ function EntryForm({
               "मटेरियल",
               materials.map((x) => [x.id, x.name + " (" + x.unit + ")"]),
             )}
-            {s("type", "Movement", "लेनदेन", moves)}
+            {s(
+              "type",
+              "Movement",
+              "लेनदेन",
+              moves.filter(
+                (x) =>
+                  !["To warehouse", "From warehouse", "Wastage"].includes(x),
+              ),
+            )}
             {qty}
             {f("supplier", "Supplier", "सप्लायर")}
             {d.type === "Purchase" && (
@@ -1043,6 +1051,7 @@ function EntryForm({
                 "Supervisor",
               ].map(v),
             })}
+            {f("group", "Team", "टीम का नाम")}{" "}
             {s("model", "Pay model", "मज़दूरी कैसे तय है?", wageModels)}
             {rate}
             {id && (
@@ -1063,12 +1072,26 @@ function EntryForm({
               "लेबर",
               workers.map((x) => [x.id, x.name]),
             )}
-            {s("type", "Type", "किस बात की पेमेंट है?", ["Wage", "Advance"])}
+            {s(
+              "type",
+              "Type",
+              "किस बात की पेमेंट है?",
+              workers.find((x) => x.id === d.workerId)?.work
+                ? ["Work approved", "Wage", "Advance", "Deduction"]
+                : ["Wage", "Advance"],
+            )}
             <small className="full">
-              {l(
-                "Included in project expenses automatically.",
-                "यह प्रोजेक्ट के खर्च में अपने आप जुड़ जाएगा।",
-              )}
+              {d.type === "Deduction"
+                ? l("Give the reason in Notes.", "नोट्स में कटौती की वजह लिखें।")
+                : d.type === "Work approved"
+                  ? l(
+                      "Only newly approved work. No cash paid.",
+                      "सिर्फ़ आज मंज़ूर हुआ काम लिखें। इससे पैसे नहीं कटेंगे।",
+                    )
+                  : l(
+                      "Included in project expenses automatically.",
+                      "यह प्रोजेक्ट के खर्च में अपने आप जुड़ जाएगा।",
+                    )}
             </small>
           </>
         )}
