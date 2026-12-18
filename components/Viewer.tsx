@@ -456,6 +456,17 @@ export default function Viewer({
               </div>
             )}
           </div>
+          {current && (
+            <div className="crewButtons">
+              <button className="btn" onClick={() => scene.current?.walk(-1.5)}>
+                ↓ पीछे
+              </button>
+              <button className="btn" onClick={() => scene.current?.walk(1.5)}>
+                ↑ आगे
+              </button>
+              <small>घुमाकर दिशा चुनें या तीर की कुंजियाँ दबाएँ</small>
+            </div>
+          )}
           <div className="mCameras">
             {current ? (
               <label className="roomTour">

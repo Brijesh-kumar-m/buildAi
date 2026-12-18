@@ -170,6 +170,13 @@ const transaction = {
   person: str.default(""),
 };
 export const schemas = {
+  technical: z.object({
+    ...common,
+    drawing: id,
+    engineer: id,
+    name,
+    decision: z.enum(["Approved", "Changes"]),
+  }),
   design: z.object({
     ...common,
     name,
@@ -298,7 +305,20 @@ export const schemas = {
     method: z.enum(["Cash", "UPI", "Bank", "Cheque", "Other"]),
     reference: str.default(""),
   }),
-  invoice: z.object({ ...transaction, name, due: date }),
+  invoice: z.object({
+    ...transaction,
+    name,
+    due: date,
+    gst: pct.optional(),
+    interstate: z.boolean().optional(),
+  }),
+  handover: z.object({
+    ...common,
+    recipient: id.optional(),
+    name,
+    notes: note,
+    active: z.boolean(),
+  }),
   task: z
     .object({
       ...common,
@@ -549,6 +569,7 @@ export const requestSchema = z.object({
     "attendance",
     "priceDesign",
     "receiveOrder",
+    "voiceBatch",
     "storeMove",
     "transfer",
     "schedule",

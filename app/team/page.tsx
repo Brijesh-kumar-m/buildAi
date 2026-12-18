@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, type FormEvent } from "react";
+import PlanDrawing from "../../components/PlanDrawing";
 import { HardHat, RefreshCw } from "lucide-react";
 import { toFile } from "../../domain/photo";
 import { teamMessage, teamRequest } from "../../domain/team";
@@ -30,6 +31,7 @@ export default function Team() {
     op: string,
     e?: FormEvent<HTMLFormElement>,
     id?: string,
+    siteId = s?.siteId,
   ) {
     e?.preventDefault();
     if (busy) return;
@@ -39,6 +41,7 @@ export default function Team() {
     d.delete("photo");
     const body = {
       op,
+      siteId,
       id,
       ...Object.fromEntries(d),
       quantity: Number(d.get("quantity")),
@@ -83,7 +86,7 @@ export default function Team() {
       </header>
       {!s ? (
         <form className="panel crewFields" onSubmit={(e) => submit("login", e)}>
-          <h1>स्टाफ और सुपरवाइजर लॉगिन</h1>
+          <h1>स्टाफ, सुपरवाइजर और इंजीनियर लॉगिन</h1>
           <label>
             लॉगिन नंबर
             <input
@@ -121,11 +124,31 @@ export default function Team() {
           <a href="/">मालिक का डैशबोर्ड</a>
         </form>
       ) : (
-        <>
+        <section key={s.siteId}>
           <div className="panel crewFields">
             <h1>{s.site}</h1>
+            {s.sites.length > 1 && (
+              <label>
+                साइट बदलें
+                <select
+                  disabled={busy}
+                  value={s.siteId}
+                  onChange={(e) =>
+                    void submit("view", undefined, undefined, e.target.value)
+                  }
+                >
+                  {s.sites.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <strong>
-              {s.name} · {s.supervisor ? "सुपरवाइजर" : "स्टाफ"} · {s.day}
+              {s.name} ·{" "}
+              {s.engineer ? "इंजीनियर" : s.supervisor ? "सुपरवाइजर" : "स्टाफ"} ·{" "}
+              {s.day}
             </strong>
             <div className="crewButtons">
               <button disabled={busy} onClick={() => submit("view")}>
@@ -137,9 +160,11 @@ export default function Team() {
               </button>
             </div>
             <div className="crewButtons">
-              {(s.supervisor
-                ? ["काम", "फ़ोटो या दिक्कत", "हाज़िरी", "सामान"]
-                : ["काम", "फ़ोटो या दिक्कत"]
+              {(s.engineer
+                ? []
+                : s.supervisor
+                  ? ["काम", "फ़ोटो या दिक्कत", "हाज़िरी", "सामान"]
+                  : ["काम", "फ़ोटो या दिक्कत"]
               ).map((x) => (
                 <button
                   key={x}
@@ -155,7 +180,59 @@ export default function Team() {
               ))}
             </div>
           </div>
-          {tab === "काम" &&
+          {s.engineer &&
+            (!s.drawings.length ? (
+              <p>अभी कोई नक्शा सेव नहीं है।</p>
+            ) : (
+              s.drawings.map((d) => (
+                <form
+                  className="panel crewFields"
+                  key={d.id}
+                  onSubmit={(e) => submit("review", e)}
+                >
+                  <h2>
+                    {d.name} · v{d.revision}
+                  </h2>
+                  {d.model.floors.map((_, i) => (
+                    <div key={i}>
+                      <b>मंज़िल {i + 1}</b>
+                      <PlanDrawing model={d.model} floor={i} hi />
+                    </div>
+                  ))}
+                  {d.last && (
+                    <b>
+                      पिछला फ़ैसला ·{" "}
+                      {d.last === "Approved" ? "मंज़ूर" : "बदलाव चाहिए"}
+                    </b>
+                  )}
+                  <input type="hidden" name="drawing" value={d.id} />
+                  <label>
+                    तकनीकी जाँच
+                    <select name="decision">
+                      <option value="Changes">बदलाव चाहिए</option>
+                      <option value="Approved">मंज़ूर</option>
+                    </select>
+                  </label>
+                  <label>
+                    जाँच में क्या मिला?
+                    <textarea
+                      required
+                      name="notes"
+                      minLength={3}
+                      maxLength={450}
+                    />
+                  </label>
+                  <small>
+                    यह आंतरिक राय है। सरकारी अनुमति और स्ट्रक्चर की जाँच अलग हैं।
+                  </small>
+                  <button className="btn primary" disabled={busy}>
+                    फ़ैसला दर्ज करें
+                  </button>
+                </form>
+              ))
+            ))}
+          {!s.engineer &&
+            tab === "काम" &&
             (!s.tasks.length ? (
               <p>अभी कोई काम नहीं मिला।</p>
             ) : (
@@ -296,7 +373,7 @@ export default function Team() {
                 </button>
               </form>
             ))}
-        </>
+        </section>
       )}
       {msg && (
         <p className="crewMsg" role="status">

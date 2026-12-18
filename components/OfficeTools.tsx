@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Users, MessageCircleCheck } from "lucide-react";
 import { useApp } from "./ui";
 import { teamRequest, teamMessage } from "../domain/team";
-import { rupees } from "../domain/model";
+import { rupees, of } from "../domain/model";
 type Team = {
   members: {
     id: string;
@@ -12,6 +12,7 @@ type Team = {
     role: string;
     initial: number;
     project: string;
+    sites: string[];
   }[];
   pass?: string;
   login?: string;
@@ -136,6 +137,7 @@ export function OfficeTools() {
                   <label>
                     ज़िम्मेदारी
                     <select name="role">
+                      <option value="engineer">इंजीनियर</option>
                       <option value="staff">स्टाफ</option>
                       <option value="supervisor">सुपरवाइजर</option>
                     </select>
@@ -158,15 +160,70 @@ export function OfficeTools() {
                   24 घंटे के अंदर अपना पासवर्ड बनाएँ। बंद करने से पहले लिख लें।
                 </div>
               )}
+              {current &&
+                of(current, "technical").map((t) => (
+                  <article key={t.id}>
+                    <b>
+                      {
+                        [...of(current, "design"), ...of(current, "plan")].find(
+                          (d) => d.id === t.drawing,
+                        )?.name
+                      }{" "}
+                      ·{" "}
+                      {t.decision === "Approved"
+                        ? "तकनीकी मंज़ूरी"
+                        : "बदलाव चाहिए"}
+                    </b>
+                    <p>
+                      {t.name} · {t.date} · {t.notes}
+                    </p>
+                  </article>
+                ))}
               {team?.members.map((m) => (
                 <article key={m.id}>
                   <b>
-                    {m.name} · {m.role === "staff" ? "स्टाफ" : "सुपरवाइजर"}
+                    {m.name} ·{" "}
+                    {m.role === "engineer"
+                      ? "इंजीनियर"
+                      : m.role === "staff"
+                        ? "स्टाफ"
+                        : "सुपरवाइजर"}
                   </b>
                   <p>
                     {state.projects.find((s) => s.id === m.project)?.name} ·{" "}
                     {m.login} · {m.initial ? "पहला लॉगिन बाकी" : "चालू"}
                   </p>
+                  {m.role === "supervisor" && (
+                    <details>
+                      <summary>साइट चुनें ({m.sites.length})</summary>
+                      <form
+                        key={m.sites.join()}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const sites = new FormData(e.currentTarget).getAll(
+                            "sites",
+                          );
+                          if (!sites.length) return fail("एक साइट चुनें");
+                          void update({ op: "assign", id: m.id, sites });
+                        }}
+                      >
+                        {sites.map((s) => (
+                          <label className="supplyCheck" key={s.id}>
+                            <input
+                              type="checkbox"
+                              name="sites"
+                              defaultChecked={m.sites.includes(s.id)}
+                              value={s.id}
+                            />
+                            {s.name}
+                          </label>
+                        ))}
+                        <button disabled={busy} className="btn">
+                          साइट सेव करें
+                        </button>
+                      </form>
+                    </details>
+                  )}
                   <div className="crewButtons">
                     {["reset", "revoke"].map((k) => (
                       <button

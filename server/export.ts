@@ -1,3 +1,4 @@
+import { journal } from "../domain/office";
 import { sourceEnabled } from "./platform";
 import { accounts } from "../domain/accounts";
 import { ZipFile } from "yazl";
@@ -29,6 +30,13 @@ const sourceFiles = [
   "tests/team.test.ts",
   "tests/team_browser.py",
   "components/PocketBook.tsx",
+  "domain/study.ts",
+  "domain/office.ts",
+  "components/WorkDesk.tsx",
+  "components/Vision.tsx",
+  "server/vision.ts",
+  "tests/advanced.test.ts",
+  "tests/advanced_browser.py",
   "components/SiteOps.tsx",
   "domain/inventory.ts",
   "tests/ops.test.ts",
@@ -284,6 +292,18 @@ export function exportRecords(session: string) {
   for (const [name, rows] of Object.entries({
     "subcontracts.csv": trades,
     "ledger.csv": records,
+    "journal.csv": [
+      ["Site", "Date", "Debit", "Credit", "Amount"],
+      ...state.projects.flatMap((p) =>
+        journal(p).map((r) => [
+          p.name,
+          r.date,
+          r.debit,
+          r.credit,
+          String(r.amount),
+        ]),
+      ),
+    ],
     "supplier-bills.csv": suppliers,
     "supplier-payments.csv": cash,
   }))

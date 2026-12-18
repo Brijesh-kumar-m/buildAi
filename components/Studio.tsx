@@ -74,6 +74,8 @@ import {
 import { PlanLab, Approved, shortlist } from "./PlanOptions";
 import { fingerprint } from "../domain/choices";
 import { SpaceGuide, compact as isOpenPlan } from "./SpaceGuide";
+import { study } from "../domain/study";
+import { rupees as priceLabel } from "../domain/model";
 import { candidates } from "../domain/layout";
 import { Modal, Select, useApp } from "./ui";
 import { cadFloor } from "../domain/drafting";
@@ -148,7 +150,7 @@ function BriefForm({
   apply: (b: Brief, options: Building[]) => void;
 }) {
   const { l, v } = useApp();
-  const [b, set] = useState(initial),
+  const [b, set] = useState<Brief>({ ...initial, taper: initial.taper ?? 0 }),
     [text, write] = useState(""),
     [message, msg] = useState(""),
     [err, fail] = useState("");
@@ -189,7 +191,10 @@ function BriefForm({
           "इस नक्शे के लिए खाली जगह छोड़ने के बाद कम से कम 14 × 18 फुट चाहिए।",
         ),
       );
-    const options = candidates(b);
+    const options = candidates(b)
+      .map((m) => ({ m, s: study(p, m).score }))
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.m);
     if (!options.length)
       return fail(
         l(
@@ -209,12 +214,12 @@ function BriefForm({
     <label className="field">
       {label}
       <input
-        required
+        required={k !== "taper"}
         type="number"
         min={min}
         max={max}
         step={step}
-        value={Number.isFinite(b[k]) ? Number(b[k]) : ""}
+        value={Number.isFinite(b[k]) ? Number(b[k]) : k === "taper" ? 0 : ""}
         onChange={(e) => change(k, e.target.valueAsNumber)}
       />
     </label>
@@ -306,6 +311,21 @@ function BriefForm({
           )}
         </div>
         <div className="margins">
+          {numeric(
+            "taper",
+            l(
+              "Rear narrower by (ft) · centered",
+              "पीछे कितने फुट कम हैं? दोनों ओर बराबर",
+            ),
+            0,
+            100,
+            0.02,
+          )}
+          {b.taper ? (
+            <small>
+              पीछे की चौड़ाई {b.width - b.taper} फुट। तिरछे किनारे खाली रहेंगे।
+            </small>
+          ) : null}
           {numeric("front", l("Front", "सामने"))}
           {numeric("rear", l("Rear", "पीछे"))}
           {numeric("left", l("Left", "बाएँ"))}
@@ -1518,6 +1538,82 @@ export default function Studio({ p }: { p: Project }) {
                     {tip(l("Fit", "पूरा दिखाएँ"), <Maximize />, () => zoomTo(1))}
                   </div>
                 </div>
+                <details className="timeAdvice">
+                  <summary>
+                    {l(
+                      "Live estimate & precise wall edits",
+                      "खर्च, हवा और दीवार का सही माप",
+                    )}
+                  </summary>
+                  {(() => {
+                    const a = study(p, currentModel!);
+                    return (
+                      <div className="buildStack">
+                        <strong>
+                          अनुमान {priceLabel(a.cost)}{" "}
+                          {p.budget > 0
+                            ? " · बजट से " +
+                              priceLabel(Math.abs(a.gap)) +
+                              (a.gap > 0 ? " ऊपर" : " कम")
+                            : ""}
+                        </strong>
+                        <small>
+                          मुख्य कमरों में खिड़की {a.lit}/{a.total} · दूसरे कमरे से अलग
+                          दिशा में हवा का संभावित रास्ता {a.air}। यह धूप या हवा की
+                          गारंटी नहीं है।
+                        </small>
+                        {a.items.map((i) => (
+                          <small key={i.code}>
+                            {hi ? i.hi : i.en} · {i.quantity} {i.unit} ×{" "}
+                            {priceLabel(i.rate)} {i.local ? "साइट रेट" : "नमूना"}
+                          </small>
+                        ))}
+                        <small>
+                          रेट बदलने के लिए डिज़ाइन में सेव करें। पुराने बिल नहीं बदलेंगे।
+                        </small>
+                      </div>
+                    );
+                  })()}
+                  {!locked &&
+                    selected &&
+                    model.floors[floor].some((r) => r.id === selected) && (
+                      <form
+                        className="buildStack"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const d = new FormData(e.currentTarget);
+                          wall(
+                            d.get("side") as Side,
+                            Number(d.get("inches")) / 12,
+                            true,
+                          );
+                        }}
+                      >
+                        <label className="field">
+                          दीवार
+                          <select name="side">
+                            <option value="left">बाएँ</option>
+                            <option value="right">दाएँ</option>
+                            <option value="top">ऊपर</option>
+                            <option value="bottom">नीचे</option>
+                          </select>
+                        </label>
+                        <label className="field">
+                          इंच · दाएँ या नीचे के लिए +, उलटी दिशा के लिए −
+                          <input
+                            name="inches"
+                            type="number"
+                            required
+                            step=".25"
+                            min="-240"
+                            max="240"
+                          />
+                        </label>
+                        <button className="btn">दीवार खिसकाएँ</button>
+                      </form>
+                    )}
+                  {!selected && <small>दीवार खिसकाने के लिए पहले कमरा चुनें।</small>}
+                </details>
                 <div ref={sheet} className="sheet">
                   <div
                     className="paper"

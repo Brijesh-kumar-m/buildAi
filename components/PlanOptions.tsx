@@ -11,6 +11,8 @@ import {
   type Focus,
   fingerprint,
 } from "../domain/choices";
+import { study } from "../domain/study";
+import { rupees } from "../domain/model";
 import { classic } from "../domain/layout";
 import { of, type Project } from "../domain/model";
 import PlanDrawing from "./PlanDrawing";
@@ -19,6 +21,7 @@ import CustomerAccess from "./CustomerAccess";
 
 type Option = { model: Building; name: string; id: string; status?: string };
 export function PlanOptions({
+  project,
   options,
   selected,
   pick,
@@ -28,6 +31,7 @@ export function PlanOptions({
   disabled,
   improve,
 }: {
+  project?: Project;
   options: Option[];
   selected: string;
   pick: (id: string) => void;
@@ -48,7 +52,16 @@ export function PlanOptions({
     () => options.map((o) => analyse(o.model)),
     [options],
   );
-  const best = rank(metrics, focus, learning);
+  const studies = useMemo(
+    () =>
+      project ? options.map((x) => study(project, x.model, learning)) : [],
+    [project, options, learning],
+  );
+  const scores = studies.map((s) => s.score);
+  const best =
+    scores.length && focus === "balanced"
+      ? scores.indexOf(Math.max(...scores))
+      : rank(metrics, focus, learning);
   if (!options.length) return null;
   const unit = l(" ft²", " वर्ग फुट");
   const current = options.findIndex((o) => o.id === selected);
@@ -171,6 +184,12 @@ export function PlanOptions({
               aria-pressed={id === selected}
               onClick={() => pick(id)}
             >
+              {studies[i] && (
+                <small>
+                  {rupees(studies[i].cost)} · खिड़की {studies[i].lit}/
+                  {studies[i].total} · हवा का रास्ता {studies[i].air}
+                </small>
+              )}
               <span className="tileHeading">
                 <b>{"AB"[i]}</b>
                 {approved === id ? (
@@ -351,6 +370,7 @@ export function PlanLab({
           {list.length ? (
             <>
               <PlanOptions
+                project={p}
                 improve={improve}
                 hi={hi}
                 learning={state.learning}

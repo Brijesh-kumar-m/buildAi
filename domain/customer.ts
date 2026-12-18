@@ -20,7 +20,7 @@ export type OwnerView = {
 export type SharedDrawing=ReviewData & {id:string};
 export type Rating={stars:number;comment:string}
 export type Sample={id:string;title:string;mime:string}
-export type CustomerView = {
+export type CustomerView = {handover?:{date:string;notes:string;name:string};
   rating?:Rating;
   options?:SharedDrawing[];approvedId?:string; revision?:string;
   referral?: { link: string; name: string };

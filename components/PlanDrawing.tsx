@@ -399,11 +399,13 @@ export default function PlanDrawing({
           height={H + top + bottom}
           fill="white"
         />
-        <rect
-          x="0"
-          y="0"
-          width={W}
-          height={H}
+        <polygon
+          points={[
+            (b.taper ?? 0) / 2 + ",0",
+            W - (b.taper ?? 0) / 2 + ",0",
+            W + "," + H,
+            "0," + H,
+          ].join(" ")}
           fill={"url(#" + id + "hatch)"}
           stroke="#7c9399"
           strokeDasharray=".5 .34"

@@ -49,6 +49,23 @@ export default function Customer() {
       wait(false);
     }
   }
+  useEffect(() => {
+    if (!data || busy) return;
+    let live = true;
+    const timer = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const next = await api<CustomerView>("home");
+        if (live && next.login === data.login) set(next);
+      } catch (e) {
+        if (live && (e as Error).message === "AUTH") set(undefined);
+      }
+    }, 30000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [data, busy]);
   const started = useRef(false);
   useEffect(() => {
     const init = () => {
@@ -294,6 +311,42 @@ export default function Customer() {
               <strong>{data.progress}%</strong>
             </div>
             <progress value={data.progress} max="100" />
+            <small>यह पेज खुला रहने पर हर 30 सेकंड में ताज़ा होता है।</small>
+            {data.handover && (
+              <article className="buildStack">
+                <h2>मकान की सुपुर्दगी · {data.handover.date}</h2>
+                <b>{data.handover.name}</b>
+                <p style={{ whiteSpace: "pre-wrap" }}>{data.handover.notes}</p>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob(
+                        [
+                          [
+                            data.project,
+                            data.builder,
+                            data.client,
+                            data.handover?.date,
+                            data.handover?.name,
+                            data.handover?.notes,
+                            ...data.files.map((x) => x.name),
+                          ].join("\n"),
+                        ],
+                        { type: "text/plain;charset=utf-8" },
+                      ),
+                    );
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "handover.txt";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  सुपुर्दगी की कॉपी लें
+                </button>
+              </article>
+            )}
           </section>
           {data.referral && <ShareCard {...data.referral} hi={hi} />}
           {m && (

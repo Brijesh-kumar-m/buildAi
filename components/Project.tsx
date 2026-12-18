@@ -1,3 +1,4 @@
+import { Speak, CrewNeed, Books, Handover } from "./WorkDesk";
 import { InventoryTools, Trades } from "./SiteOps";
 import { Transfer } from "./SupplyDesk";
 import CustomerAccess from "./CustomerAccess";
@@ -166,6 +167,7 @@ function Overview({ p }: { p: Project }) {
   );
   return (
     <>
+      <Speak key={p.id} p={p} />
       <WhatsAppUpdate
         key={
           p.id +
@@ -678,6 +680,7 @@ function Module({ p }: { p: Project }) {
           ]}
         />
         <Trades key={p.id} p={p} />
+        <CrewNeed key={p.id} p={p} />
         <section className="panel pad">
           {head(
             <>
@@ -773,6 +776,7 @@ function Module({ p }: { p: Project }) {
             "आखिरी अपडेट में लिखा प्रतिशत ही साइट की प्रोग्रेस दिखाता है। पहला अपडेट आने तक हर काम को बराबर गिना जाता है।",
           )}
         </p>
+        <Handover key={p.id} p={p} />
         {records(of(p, "progress"))}
       </section>
     );
@@ -809,6 +813,7 @@ function Module({ p }: { p: Project }) {
               {rs(t.received - p.contractValue)}
             </p>
           )}
+          <Books key={p.id} p={p} />
           {select([l("Receipts", "मिली रकम"), l("Bills", "बिल")])}
           {records(tab ? of(p, "invoice") : of(p, "payment"))}
         </section>

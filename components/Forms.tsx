@@ -1,3 +1,4 @@
+import { Vision } from "./Vision";
 import { Bill } from "./Bill";
 import { VoiceEntry } from "./VoiceEntry";
 import { markSpeech, stockSpeech, moneySpeech } from "../domain/voice";
@@ -468,6 +469,8 @@ export function Wizard() {
   );
 }
 const itemLabels: Record<Kind, [string, string]> = {
+  handover: ["Handover", "चाबी और कागज़"],
+  technical: ["Engineering review", "इंजीनियर की जाँच"],
   design: ["Design", "डिज़ाइन"],
   supplierPay: ["Supplier payment", "सप्लायर को दिया"],
   forecast: ["Remaining costs", "बाकी खर्च"],
@@ -799,6 +802,7 @@ function EntryForm({
     try {
       const upload = file ? await toFile(file) : undefined;
       const data = form.values();
+      if (inv && !data.gst) delete data.gst;
       if (m && d.type === "Purchase" && d.clientOwned && !data.rate)
         data.rate = 0;
       if (m && d.type !== "Purchase") data.rate = 0;
@@ -1133,6 +1137,20 @@ function EntryForm({
         )}
         {inv && (
           <>
+            {f(
+              "gst",
+              "Included GST %",
+              "कुल रकम में शामिल GST %",
+              "number",
+              false,
+              { min: 0, max: 100 },
+            )}
+            {f(
+              "interstate",
+              "Interstate (IGST)",
+              "दूसरे राज्य का बिल (IGST)",
+              "bool",
+            )}
             {f("name", "Bill / milestone", "बिल या काम का नाम", "text", true)}
             {f("due", "Due date", "देय तारीख", "date", true)}
           </>
@@ -1203,6 +1221,25 @@ function EntryForm({
             true,
           )}
         {!photo && f("notes", "Notes", "नोट्स", "note")}
+        {(exp || prog) && file?.type.startsWith("image/") && (
+          <Vision
+            key={file.name + file.size + file.lastModified}
+            file={file}
+            projectId={p.id}
+            bill={exp}
+            apply={(r) =>
+              form.update((prev) => ({
+                ...prev,
+                ...(exp && r.amount ? { amount: r.amount } : {}),
+                ...(prog && r.stage ? { stage: r.stage } : {}),
+                notes: [prev.notes, r.summary]
+                  .filter(Boolean)
+                  .join(" · ")
+                  .slice(0, 2000),
+              }))
+            }
+          />
+        )}
         {exp && file?.type.startsWith("image/") && (
           <Bill
             key={file.name + file.size + file.lastModified}

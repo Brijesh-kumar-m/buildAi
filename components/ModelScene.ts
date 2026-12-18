@@ -1,3 +1,4 @@
+import { canWalk } from "../domain/study";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { type Building, directions } from "../domain/plan";
@@ -362,6 +363,36 @@ export function createScene(
     cam.updateProjectionMatrix();
     draw();
   }
+  function walk(step: number) {
+    if (!inside || !options) return;
+    const v = eye.getWorldDirection(new T.Vector3());
+    v.y = 0;
+    v.normalize().multiplyScalar(step / 12);
+    for (let n = 0; n < 12; n++) {
+      const next = eye.position.clone().add(v);
+      if (!canWalk(model, options.floor, next.x, next.z)) break;
+      eye.position.copy(next);
+    }
+    draw();
+  }
+  function keyWalk(e: KeyboardEvent) {
+    if (
+      !inside ||
+      (e.target instanceof HTMLElement &&
+        e.target.closest("input,select,textarea,dialog"))
+    )
+      return;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      if (e.key === "ArrowUp" || e.key === "ArrowDown")
+        walk(e.key === "ArrowUp" ? 0.6 : -0.6);
+      else {
+        eye.rotation.y += e.key === "ArrowLeft" ? 0.12 : -0.12;
+        draw();
+      }
+    }
+  }
+  window.addEventListener("keydown", keyWalk);
   function pan(on: boolean) {
     controls.mouseButtons.LEFT = on ? T.MOUSE.PAN : T.MOUSE.ROTATE;
     controls.touches.ONE = on ? T.TOUCH.PAN : T.TOUCH.ROTATE;
@@ -427,6 +458,7 @@ export function createScene(
   }
   resize();
   function dispose() {
+    window.removeEventListener("keydown", keyWalk);
     closed = true;
     watcher.disconnect();
     cancelAnimationFrame(frame);
@@ -446,6 +478,7 @@ export function createScene(
     renderer.dispose();
   }
   return {
+    walk,
     update,
     light,
     highlight,

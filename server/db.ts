@@ -111,7 +111,8 @@ export function db() {
     END;
   `);
   d.exec(`
-    CREATE TABLE IF NOT EXISTS crew(userId TEXT PRIMARY KEY REFERENCES users(id), login TEXT UNIQUE NOT NULL, project TEXT NOT NULL REFERENCES projects(id), active INTEGER NOT NULL, initial INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS assignments(member TEXT REFERENCES users(id),site TEXT REFERENCES projects(id),PRIMARY KEY(member,site));
+CREATE TABLE IF NOT EXISTS crew(userId TEXT PRIMARY KEY REFERENCES users(id), login TEXT UNIQUE NOT NULL, project TEXT NOT NULL REFERENCES projects(id), active INTEGER NOT NULL, initial INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS wa_consent(project TEXT PRIMARY KEY REFERENCES projects(id),client TEXT NOT NULL,phone TEXT NOT NULL,actor TEXT NOT NULL,at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS wa_history(project TEXT NOT NULL,client TEXT NOT NULL,cycle TEXT NOT NULL,day TEXT NOT NULL,amount REAL NOT NULL,status TEXT NOT NULL,ref TEXT,PRIMARY KEY(project,client,cycle));
     CREATE TRIGGER IF NOT EXISTS wa_revoke AFTER UPDATE OF clientId,archived ON projects WHEN NEW.clientId<>OLD.clientId OR NEW.archived=1 BEGIN DELETE FROM wa_consent WHERE project=NEW.id; END;
@@ -150,7 +151,7 @@ function sessionActor(session: string, crew: boolean) {
   if (
     !row ||
     (crew
-      ? !["staff", "supervisor"].includes(String(row.role))
+      ? !["staff", "supervisor", "engineer"].includes(String(row.role))
       : row.role !== "contractor")
   )
     throw Error("AUTH");
@@ -651,9 +652,9 @@ function change(
       crew &&
       !d
         .prepare(
-          "SELECT userId FROM crew WHERE userId=? AND project=? AND active=1 AND initial=0",
+          "SELECT userId FROM crew WHERE userId=? AND (project=? OR EXISTS(SELECT 1 FROM assignments WHERE member=crew.userId AND site=?)) AND active=1 AND initial=0",
         )
-        .get(a.profile.id, projectId || "")
+        .get(a.profile.id, projectId || "", projectId || "")
     )
       throw Error("AUTH");
     // Only validated field submissions can bypass optimistic version checks.
@@ -792,6 +793,8 @@ function change(
         ? p!.rows.find((r) => r.id === key && r.kind === k)
         : undefined;
       if (key && !old) throw Error("MISSING");
+      if (k === "technical" && (!crew || a.profile.role !== "engineer" || key))
+        throw Error("AUTH");
       const value = schemas[k].parse(fields);
       const row = {
         ...value,
@@ -837,6 +840,11 @@ function change(
       }
       if (row.kind === "boq" && action !== "priceDesign") {
         row.designId = old?.kind === "boq" ? old.designId : undefined;
+      }
+      if (row.kind === "handover") {
+        if (key) throw Error("INVALID");
+        row.recipient = p.clientId;
+        row.date = today();
       }
       if (row.kind === "plan") {
         if (key || upload || geometry(row.model)) throw Error("PLAN");
@@ -957,7 +965,45 @@ function change(
       return row.id;
     }
     let key = p.id;
-    if (action === "storeMove") {
+    if (action === "voiceBatch") {
+      const entries = z
+        .array(
+          z.discriminatedUnion("kind", [
+            z.object({
+              kind: z.literal("payment"),
+              amount: schemas.payment.shape.amount,
+            }),
+            z.object({
+              kind: z.literal("expense"),
+              amount: schemas.expense.shape.amount,
+            }),
+            z.object({
+              kind: z.literal("attendance"),
+              workerId: z.uuid(),
+              status: schemas.attendance.shape.status,
+            }),
+          ]),
+        )
+        .min(1)
+        .max(8)
+        .parse(data.entries);
+      for (const r of entries) {
+        if (
+          r.kind === "attendance" &&
+          !of(p, "worker").some(
+            (x) => x.id === r.workerId && !x.work && x.model === "Daily",
+          )
+        )
+          throw Error("INVALID");
+        key = save(r.kind, {
+          ...r,
+          date: today(),
+          notes: "Voice",
+          method: "Cash",
+          category: "Other",
+        });
+      }
+    } else if (action === "storeMove") {
       const r = z
         .object({
           materialId: z.uuid(),
@@ -1356,7 +1402,12 @@ export function teamAdmin(owner: string, input: unknown) {
         op: z.literal("create"),
         project: z.uuid(),
         name: z.string().trim().min(2).max(70),
-        role: z.enum(["staff", "supervisor"]),
+        role: z.enum(["staff", "supervisor", "engineer"]),
+      }),
+      z.object({
+        op: z.literal("assign"),
+        id: z.uuid(),
+        sites: z.array(z.uuid()).min(1).max(100),
       }),
       z.object({ op: z.enum(["revoke", "reset"]), id: z.uuid() }),
     ])
@@ -1369,7 +1420,42 @@ export function teamAdmin(owner: string, input: unknown) {
         .prepare(
           "SELECT u.id,u.name,u.role,c.project,c.login,c.initial FROM crew c JOIN users u ON c.userId=u.id WHERE u.org=? AND c.active=1 ORDER BY c.rowid DESC",
         )
-        .all(a.org);
+        .all(a.org)
+        .map((m) => ({
+          ...m,
+          id: String(m.id),
+          name: String(m.name),
+          role: String(m.role),
+          project: String(m.project),
+          login: String(m.login),
+          sites: [
+            m.project,
+            ...d
+              .prepare("SELECT site FROM assignments WHERE member=?")
+              .all(m.userId ?? m.id)
+              .map((x) => x.site),
+          ],
+        }));
+    if (q.op === "assign") {
+      const m = list().find((x) => x.id === q.id);
+      const sites = new Set(
+        projects(a.org)
+          .filter((p) => !p.archived && p.status !== "Cancelled")
+          .map((p) => p.id),
+      );
+      if (m?.role !== "supervisor" || q.sites.some((id) => !sites.has(id)))
+        throw Error("AUTH");
+      d.prepare("UPDATE crew SET project=? WHERE userId=?").run(
+        q.sites[0],
+        q.id,
+      );
+      d.prepare("DELETE FROM assignments WHERE member=?").run(q.id);
+      for (const id of new Set(q.sites.slice(1)))
+        if (id !== q.sites[0])
+          d.prepare("INSERT INTO assignments VALUES(?,?)").run(q.id, id);
+      record(a, "Team sites", String(m.name), q.sites[0], m.sites, q.sites);
+      return { members: list() };
+    }
     if (q.op === "list") return { members: list() };
     let pass = "",
       login = "",
@@ -1479,16 +1565,25 @@ export function crewLogin(input: unknown) {
     return key;
   });
 }
-function crewSite(key: string) {
+function crewSite(key: string, site?: string) {
   const a = sessionActor(key, true);
   const c = db()
     .prepare(
       "SELECT project FROM crew WHERE userId=? AND active=1 AND initial=0",
     )
     .get(a.profile.id);
-  const p = projects(a.org).find(
-    (x) => x.id === c?.project && !x.archived && x.status !== "Cancelled",
+  const allowed = new Set([c?.project]);
+  if (c && a.profile.role === "supervisor")
+    for (const r of db()
+      .prepare("SELECT site FROM assignments WHERE member=?")
+      .all(a.profile.id))
+      allowed.add(r.site);
+  const sites = projects(a.org).filter(
+    (x) => allowed.has(x.id) && !x.archived && x.status !== "Cancelled",
   );
+  const p =
+    sites.find((x) => x.id === (site ?? c?.project)) ??
+    (!site ? sites[0] : undefined);
   if (!p) throw Error("AUTH");
   const supervisor = a.profile.role === "supervisor";
   const tasks = of(p, "task").filter(
@@ -1498,18 +1593,41 @@ function crewSite(key: string) {
         !t.assignee ||
         t.assignee.trim().toLowerCase() === a.profile.name.toLowerCase()),
   );
-  return { a, p, supervisor, tasks };
+  return {
+    a,
+    p,
+    supervisor,
+    tasks,
+    sites: sites.map(({ id, name }) => ({ id, name })),
+  };
 }
-export function crewView(key: string) {
-  const { a, p, supervisor, tasks } = crewSite(key);
+export function crewView(key: string, site?: string) {
+  const { a, p, supervisor, tasks, sites } = crewSite(key, site);
+  const engineer = a.profile.role === "engineer";
   const marks = of(p, "attendance").filter((m) => m.date === today());
   return {
     version: a.version,
     name: a.profile.name,
     site: p.name,
+    siteId: p.id,
+    sites,
+    engineer,
+    drawings: engineer
+      ? [...of(p, "design"), ...of(p, "plan")].map(
+          ({ id, name, revision, model }) => ({
+            id,
+            name,
+            revision,
+            model,
+            last: of(p, "technical").find(
+              (t) => t.drawing === id && t.engineer === a.profile.id,
+            )?.decision,
+          }),
+        )
+      : [],
     day: today(),
     supervisor,
-    tasks: tasks.map(({ id, name, status, due }) => ({
+    tasks: (engineer ? [] : tasks).map(({ id, name, status, due }) => ({
       id,
       name,
       status,
@@ -1536,11 +1654,38 @@ export function crewView(key: string) {
   };
 }
 export function crewWrite(key: string, input: unknown) {
-  const { a, p, supervisor, tasks } = crewSite(key);
+  const { a, p, supervisor, tasks } = crewSite(
+    key,
+    z.object({ siteId: z.uuid().optional() }).parse(input).siteId,
+  );
   const { version, day } = z
     .object({ version: z.number().int(), day: z.iso.date() })
     .parse(input);
   if (day !== today() || a.version !== version) throw Error("CONFLICT");
+  if (a.profile.role === "engineer") {
+    const r = z
+      .object({
+        op: z.literal("review"),
+        drawing: z.uuid(),
+        decision: z.enum(["Approved", "Changes"]),
+        notes: z.string().trim().min(3).max(450),
+      })
+      .parse(input);
+    if (![...of(p, "design"), ...of(p, "plan")].some((x) => x.id === r.drawing))
+      throw Error("MISSING");
+    return change(
+      key,
+      {
+        action: "save",
+        projectId: p.id,
+        version,
+        kind: "technical",
+        data: { ...r, engineer: a.profile.id, name: a.profile.name, date: day },
+      },
+      undefined,
+      true,
+    );
+  }
   const q = z
     .discriminatedUnion("op", [
       z.object({

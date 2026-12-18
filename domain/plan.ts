@@ -54,6 +54,7 @@ export const directions = [
 const distance = z.number().nonnegative().max(500).multipleOf(0.01);
 const count = z.number().int().min(0).max(12);
 export const briefSchema = z.object({
+  taper: z.number().min(0).max(100).optional(),
   width: distance.min(12).max(150),
   depth: distance.min(15).max(200),
   floors: z.number().int().min(1).max(4),
@@ -99,9 +100,9 @@ export const fmt = (x: number) => Math.round(x * 100) / 100;
 export const endX = (r: Rect) => fmt(r.x + r.w),
   endY = (r: Rect) => fmt(r.y + r.h);
 export const box = (b: Brief): Rect => ({
-  x: b.left,
+  x: fmt(b.left + (b.taper ?? 0) / 2),
   y: b.rear,
-  w: fmt(b.width - b.left - b.right),
+  w: fmt(b.width - b.left - b.right - (b.taper ?? 0)),
   h: fmt(b.depth - b.rear - b.front),
 });
 export const exterior = (t: Space) =>

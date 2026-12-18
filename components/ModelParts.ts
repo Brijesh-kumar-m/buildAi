@@ -769,6 +769,21 @@ function stair(p: Parts, r: Room, f: number, cut: boolean, last: boolean) {
     for (const j of [0, 1]) {
       const yy = h(j ? reverse : forward),
         v = z + (j ? 2.45 + (i + 0.5) * run : d - (i + 0.5) * run);
+      if (!cut) {
+        const railX = x + w * (j ? 0.96 : 0.04);
+        B(railX, v, yy, 0.055, 0.055, 2.85, ink);
+        B(railX, v, yy + 2.82, 0.12, run + 0.02, 0.1, wood);
+        B(
+          x + w * (j ? 0.75 : 0.25),
+          v + (j ? -1 : 1) * run * 0.39,
+          yy,
+          0.36 * w,
+          0.044,
+          0.014,
+          "#ffda9f",
+          "glow",
+        );
+      }
       B(
         x + w * (j ? 0.75 : 0.25),
         v,
@@ -991,6 +1006,37 @@ export function makeBuilding(model: Building, opts: Settings) {
       for (const r of rooms) {
         p.mark(f, r, "roof");
         if (f === last && !exterior(r.type)) {
+          for (let k = 2; k < r.w; k += 2)
+            B(
+              r.x + k,
+              r.y + r.h / 2,
+              levelHeight + 0.42,
+              0.018,
+              r.h,
+              0.012,
+              "#a8a39e",
+            );
+          for (let k = 2; k < r.h; k += 2)
+            B(
+              r.x + r.w / 2,
+              r.y + k,
+              levelHeight + 0.42,
+              r.w,
+              0.018,
+              0.012,
+              "#a8a39e",
+            );
+          if (r.type === "Stairs")
+            B(
+              r.x + r.w / 2,
+              r.y + r.h / 2,
+              levelHeight + 0.43,
+              r.w * 0.68,
+              r.h * 0.4,
+              0.13,
+              "#7094a0",
+            );
+
           B(
             r.x + r.w / 2,
             r.y + r.h / 2,

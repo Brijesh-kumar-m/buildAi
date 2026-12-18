@@ -37,6 +37,7 @@ import { exportRecords, sourceArchive } from "../../../server/export";
 import { renderStatus, startRender, stopRender } from "../../../server/render";
 import { report } from "../../../server/report";
 import { answer } from "../../../domain/assistant";
+import { inspectImage } from "../../../server/vision";
 import { scanBill } from "../../../server/bill";
 import { z } from "zod";
 export const runtime = "nodejs";
@@ -270,6 +271,10 @@ export async function POST(req: NextRequest) {
       throw Error("FILE");
     const data = await req.json();
     const ip = req.headers.get("x-real-ip") || "local";
+    if (action === "vision") {
+      rate(token + "/vision", 5);
+      return json(await inspectImage(token, data));
+    }
     if (action === "team-admin") {
       rate(token + "/team", 40);
       return json(teamAdmin(token, data));
@@ -306,7 +311,7 @@ export async function POST(req: NextRequest) {
       }
       rate(key + "/crew", 80);
       if (data?.op !== "view") crewWrite(key, data);
-      return json(crewView(key));
+      return json(crewView(key, data?.siteId));
     }
     if (action === "customer") {
       const op = req.nextUrl.pathname.split("/")[3],

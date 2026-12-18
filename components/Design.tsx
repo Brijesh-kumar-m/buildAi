@@ -34,7 +34,7 @@ export default function Design({
 }: {
   onSave: (id: string) => void;
   selected?: string;
-  letter:string;
+  letter: string;
   p: Project;
   model: Building;
   restore: (m: Building, id: string) => boolean;
@@ -62,7 +62,17 @@ export default function Design({
       items.map(({ code, quantity, rate }) => ({
         code,
         quantity,
-        rate: versions[0]?.prices.find((e) => e.code === code)?.rate ?? rate,
+        rate:
+          versions[0]?.prices.find((e) => e.code === code)?.rate ??
+          of(p, "boq").find((b) =>
+            items.some(
+              (i) =>
+                i.code === code &&
+                [i.hi, i.en].includes(b.name) &&
+                i.unit === b.unit,
+            ),
+          )?.rate ??
+          rate,
       })),
   );
   const [name, rename] = useState(
@@ -592,8 +602,7 @@ export default function Design({
               />
             </label>
             <small>
-              {letter} · {model.brief.width} × {model.brief.depth}{" "}
-              ft ·{" "}
+              {letter} · {model.brief.width} × {model.brief.depth} ft ·{" "}
               {model.floors.length === 1
                 ? "G"
                 : "G+" + (model.floors.length - 1)}

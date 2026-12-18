@@ -298,6 +298,9 @@ export function customerView(token: string): CustomerView {
     files: shareable(p).filter((f) => s.files.includes(f.id)),
     notes: messages(p, a.org, a.login),
   };
+  const h = of(p, "handover")[0];
+  if (h?.active && h.recipient === p.clientId)
+    view.handover = { name: h.name, date: h.date, notes: h.notes };
   const card = d
     .prepare(
       "SELECT link,json_extract(info,'$.name') AS name FROM business_cards WHERE org=? AND link IS NOT NULL",
