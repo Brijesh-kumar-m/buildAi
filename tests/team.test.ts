@@ -243,3 +243,25 @@ test("Layout search preserves footprint, brief, doors, access and exploded 3D st
     assert.equal(levels.size, m.floors.length);
   }
 });
+test("Practice and live checks share eligibility and amount format", async () => {
+  const { eligibility, paymentPreview } = await import("../domain/reminder");
+  const eligible = {
+    consent: true,
+    amount: 5500,
+    day: today(),
+    cycle: today(),
+    recent: false,
+    duplicate: false,
+    held: false,
+    hour: 10,
+  };
+  assert.equal(eligibility(eligible), "ready");
+  assert.equal(eligibility({ ...eligible, amount: 0 }), "paid");
+  assert.equal(eligibility({ ...eligible, held: true }), "hold");
+  assert.equal(eligibility({ ...eligible, cycle: today(1) }), "future");
+  assert.equal(eligibility({ ...eligible, consent: false }), "consent");
+  assert.equal(eligibility({ ...eligible, hour: 18 }), "later");
+  assert.equal(eligibility({ ...eligible, recent: true }), "recent");
+  assert.equal(eligibility({ ...eligible, duplicate: true }), "duplicate");
+  assert.ok(paymentPreview(5500).includes("₹5500.00"));
+});

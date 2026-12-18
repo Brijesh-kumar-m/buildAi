@@ -22,6 +22,8 @@ const sourceFiles = [
   "app/team.css",
   "components/OfficeTools.tsx",
   "domain/team.ts",
+  "components/ReminderPractice.tsx",
+  "domain/reminder.ts",
   "domain/optimise.ts",
   "server/reminders.ts",
   "tests/team.test.ts",
@@ -145,6 +147,7 @@ const sourceFiles = [
   "public/gupta.jpg",
   "public/kapoor.jpg",
   "scripts/backup.mjs",
+  "scripts/daily-backup.mjs",
   "scripts/restore.mjs",
 ];
 export function sourceArchive(session: string, hostinger = false) {

@@ -1,3 +1,4 @@
+import { ReminderPractice, SetupGuide } from "./ReminderPractice";
 import { useState, useEffect } from "react";
 import { Users, MessageCircleCheck } from "lucide-react";
 import { useApp } from "./ui";
@@ -21,6 +22,7 @@ type Alerts = {
   phone: string;
   amount: number;
   cycle: string;
+  held: boolean;
   history: { status: string; amount: number; day: string }[];
 };
 export function OfficeTools() {
@@ -68,6 +70,19 @@ export function OfficeTools() {
           </button>
         ))}
       </div>
+      {state.user.demo && (
+        <div className="demoSafety">
+          <span>
+            {l(
+              "Temporary demo · Use sample data only.",
+              "डेमो का डेटा मिट सकता है। असली जानकारी न डालें।",
+            )}
+          </span>
+          <a className="textlink" download href="/api/export">
+            {l("Save records ZIP", "हिसाब की ZIP रखें")}
+          </a>
+        </div>
+      )}
       {tab && (
         <div className="crewFields">
           {current ? (
@@ -191,6 +206,7 @@ export function OfficeTools() {
   );
 }
 function Reminders({ project, client }: { project: string; client: string }) {
+  const { state } = useApp();
   const [data, set] = useState<Alerts>(),
     [err, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -238,8 +254,12 @@ function Reminders({ project, client }: { project: string; client: string }) {
           }}
         >
           <strong>
-            {data.phone ? "+" + data.phone : "ग्राहक का सही मोबाइल नंबर जोड़ें"} ·{" "}
-            {data.enabled && data.ready ? "चालू" : "बंद"}
+            {data.phone
+              ? "+" + data.phone
+              : state.user.demo
+                ? "डेमो"
+                : "ग्राहक का सही मोबाइल नंबर जोड़ें"}{" "}
+            · {data.enabled && data.ready ? "चालू" : "बंद"}
           </strong>
           <div className="crewTicket">
             आज तक के बिलों में बाकी <b>{rupees(data.amount)}</b>
@@ -253,8 +273,10 @@ function Reminders({ project, client }: { project: string; client: string }) {
           </small>
           {!data.ready && (
             <p>
-              अभी संदेश नहीं जाएँगे। असली खाते में WhatsApp Business की सेटिंग और मंज़ूर हिंदी
-              संदेश चाहिए। निर्देश HOSTINGER.md में हैं।
+              अभी संदेश नहीं जाएँगे।{" "}
+              {state.user.demo
+                ? "यहाँ केवल अभ्यास कर सकते हैं।"
+                : "पहले WhatsApp Business सेटअप पूरा करें।"}
             </p>
           )}
           {!data.enabled && data.ready && data.phone && (
@@ -275,6 +297,8 @@ function Reminders({ project, client }: { project: string; client: string }) {
           ))}
         </form>
       )}
+      {data && state.user.demo && <ReminderPractice {...data} />}
+      {data && <SetupGuide />}
       {err && <p role="alert">{err}</p>}
     </>
   );

@@ -164,3 +164,60 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.waPractice,
+.waHelp {
+  padding: 14px;
+  background: #f4f8f7;
+  border: 1px solid #d4e4df;
+  border-radius: 14px;
+  min-width: 0;
+}
+.waPractice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.waAmounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.waAmounts label {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.waDraft {
+  padding: 12px;
+  background: white;
+  border: 1px solid #d4e4df;
+  border-radius: 4px 14px 14px 14px;
+}
+.waHelp summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.waHelp ol {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.waHelp li {
+  margin: 10px 0;
+}
+.waHelp a {
+  color: #116550;
+  text-decoration: underline;
+}
+.waPractice [role="status"] {
+  color: #135844;
+  font-size: 14px;
+}
+.crewOffice .demoSafety {
+  padding: 10px 6px 3px;
+  font-size: 13px;
+  color: #674919;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}

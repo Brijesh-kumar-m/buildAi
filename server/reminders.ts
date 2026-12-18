@@ -1,3 +1,4 @@
+import { eligibility } from "../domain/reminder";
 import { z } from "zod";
 import { db, projects, requireUser, txn } from "./db";
 import { of, round, sum, today, type Project } from "../domain/model";
@@ -10,6 +11,7 @@ function settings() {
     template = env.WA_TEMPLATE,
     version = env.WA_GRAPH_VERSION;
   if (
+    env.VERCEL === "1" ||
     env.WA_ENABLED !== "1" ||
     !sender ||
     !/^\d+$/.test(sender) ||
@@ -88,7 +90,14 @@ export function reminders(key: string, input: unknown) {
         "SELECT day,status,amount FROM wa_history WHERE project=? AND client=? ORDER BY rowid DESC LIMIT 4",
       )
       .all(p.id, p.clientId);
-    return { ready, enabled, phone, history, ...dueNow(p) };
+    return {
+      ready,
+      enabled,
+      phone,
+      history,
+      held: p.status === "On hold",
+      ...dueNow(p),
+    };
   });
 }
 
@@ -121,13 +130,22 @@ export async function runReminders() {
         )
           return;
         const { amount, cycle } = dueNow(p);
-        if (!amount || !cycle) return;
+        const flags = d
+          .prepare(
+            "SELECT MAX(cycle=?) AS duplicate,MAX(day>?) AS recent FROM wa_history WHERE project=? AND client=?",
+          )
+          .get(cycle, today(-7), p.id, p.clientId);
         if (
-          d
-            .prepare(
-              "SELECT 1 FROM wa_history WHERE project=? AND client=? AND (cycle=? OR day>?)",
-            )
-            .get(p.id, p.clientId, cycle, today(-7))
+          eligibility({
+            amount,
+            cycle,
+            day: today(),
+            consent: true,
+            held: false,
+            duplicate: !!flags?.duplicate,
+            recent: !!flags?.recent,
+            hour: new Date(Date.now() + 19800000).getUTCHours(),
+          }) !== "ready"
         )
           return;
         // Claim before sending. Even a restart or ambiguous network timeout must not duplicate a reminder.

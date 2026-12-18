@@ -1,5 +1,5 @@
 """Disposable demo, isolated team login and layout checks."""
-import os
+import os,secrets
 from playwright.sync_api import sync_playwright,expect
 url=os.environ["URL"]
 with sync_playwright() as w:
@@ -22,7 +22,7 @@ with sync_playwright() as w:
   t.goto(url+"/team")
   for i,k in enumerate(["login","password"]):t.locator("[name="+k+"]").fill(ticket.nth(i).inner_text())
   click(t,"लॉगिन करें")
-  t.locator("[name=next]").fill("Only-for-test-42")
+  t.locator("[name=next]").fill(secrets.token_urlsafe(20))
   click(t,"पासवर्ड बनाएँ और खोलें")
   click(t,"फ़ोटो या दिक्कत")
   t.locator("[name=name]").fill("Test work")
@@ -37,6 +37,18 @@ with sync_playwright() as w:
   print("PASS",role)
  click(p,"WhatsApp रिमाइंडर")
  expect(p.locator(".crewOffice")).to_contain_text("अभी संदेश नहीं जाएँगे")
+ practice=p.locator(".waPractice")
+ expect(practice).to_contain_text("5500.00")
+ practice.locator('input[type=checkbox]').check()
+ click(p,"रिमाइंडर का टेस्ट करें")
+ expect(practice).to_contain_text("कोई संदेश नहीं भेजा गया")
+ expect(practice.locator("button.btn")).to_be_disabled()
+ practice.locator('input[type=number]').last.fill("5800")
+ expect(practice).to_contain_text("पूरा भुगतान मिल गया")
+ p.locator(".waHelp summary").click()
+ expect(p.locator(".waHelp")).to_contain_text("buildai_payment_due")
+ assert p.evaluate("document.body.scrollWidth<=innerWidth")
+ print("PASS reminder practice, duplicate, payment and setup instructions")
  p.goto(url+"/#plan")
  p.locator(".labTrigger").click()
  p.locator(".choiceTop select").select_option("bed")
