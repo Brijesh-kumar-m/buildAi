@@ -120,7 +120,13 @@ export function compactPlan(b: Brief, variant: number): Building | undefined {
       ? 14
       : 15
     : Math.max(9, Math.min(13, Math.round(H * 0.26)));
-  const stairDepth = stairs ? (H - firstDepth >= 23 ? 11 : 10) : 0;
+  const stairDepth = stairs
+    ? H - firstDepth >= 34
+      ? 13.5
+      : H - firstDepth >= 23
+        ? 11
+        : 10
+    : 0;
   const spine = stairs
     ? W >= 26
       ? 7
@@ -300,6 +306,7 @@ export function compactPlan(b: Brief, variant: number): Building | undefined {
               if (winner && value >= winner.score) continue;
               const rows: Room[] = zones.map((z, j) => ({
                 ...z,
+                ...(z.type === "Stairs" ? { landing: true as const } : {}),
                 id: "L" + f + "R" + j,
                 name: "",
                 x: fmt(bound.x + (mirrored ? W - z.x - z.w : z.x)),

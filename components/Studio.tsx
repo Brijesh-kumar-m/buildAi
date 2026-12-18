@@ -534,6 +534,13 @@ function Editor({
           {access?.door &&
             !access.door.open &&
             !access.door.gate &&
+            !(
+              ["left", "right"].includes(access.door.side) &&
+              (r.landing ||
+                m.floors[f].some(
+                  (other) => other.id === access.door?.to && other.landing,
+                ))
+            ) &&
             r.type !== "Passage" && (
               <label className="field">
                 {l("Door position", "दरवाज़े की जगह")} ·{" "}

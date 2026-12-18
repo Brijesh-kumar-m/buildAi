@@ -13,8 +13,9 @@ import {
 import { fingerprint } from "../domain/choices";
 import { candidates } from "../domain/layout";
 import { examples } from "../server/demo";
-import { stairPose, stairPair, stairFrame } from "../domain/stair";
-import { levelHeight } from "../domain/walls";
+import { exitYaw, stairPose, stairPair, stairFrame } from "../domain/stair";
+import { canWalk } from "../domain/study";
+import { levelHeight, wallParts } from "../domain/walls";
 const base = fromProject(examples().projects[0]);
 const points = (pairs: number[][]) => pairs.map(([x, y]) => ({ x, y }));
 const plot = {
@@ -159,4 +160,54 @@ test("At the turn, the camera looks toward the next flight and down at the steps
     assert.ok(pose.yaw * (down ? 1 : -1) > 0.8);
     assert.ok(Math.abs(stairPose(r, 1, down).pitch + 0.2) < 0.001);
   }
+});
+
+test("All sample landings are reachable and face an actual doorway on arrival", () => {
+  let count = 0;
+  for (const site of examples().projects) {
+    for (const m of candidates(fromProject(site))) {
+      if (m.floors.length < 2) continue;
+      for (const [f, rooms] of m.floors.entries()) {
+        const stairs = rooms.find((r) => r.type === "Stairs")!;
+        const { x, z, d, w, landing } = stairFrame(stairs);
+        assert.ok(stairs.landing);
+        assert.equal(canWalk(m, f, x + w / 4, z + 2), false);
+        for (const part of wallParts(m, f)) {
+          if (part.kind !== "door") continue;
+          if (part.alongX && part.x > stairs.x && part.x < stairs.x + stairs.w)
+            assert.notEqual(part.z, stairs.y);
+          if (
+            !part.alongX &&
+            (part.x === stairs.x || part.x === stairs.x + stairs.w) &&
+            part.z > stairs.y &&
+            part.z < stairs.y + stairs.h
+          ) {
+            assert.ok(part.z - part.length / 2 >= z + d - 0.001);
+            assert.ok(part.z + part.length / 2 <= z + d + landing + 0.15);
+          }
+        }
+        const down = f === 0;
+        const yaw = exitYaw(m, f, down);
+        assert.ok(yaw !== undefined);
+        const pose = stairPose(stairs, 1, down, yaw);
+        let escaped = false;
+        for (let i = 0; i < 160; i++) {
+          const px = pose.x - Math.sin(pose.yaw) * i * 0.15,
+            pz = pose.z - Math.cos(pose.yaw) * i * 0.15;
+          if (!canWalk(m, f, px, pz)) break;
+          if (
+            px < stairs.x - 0.5 ||
+            px > stairs.x + stairs.w + 0.5 ||
+            pz > stairs.y + stairs.h + 0.5
+          ) {
+            escaped = true;
+            break;
+          }
+        }
+        assert.ok(escaped, site.name + " " + f);
+        count++;
+      }
+    }
+  }
+  assert.ok(count >= 16);
 });

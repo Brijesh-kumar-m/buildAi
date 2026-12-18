@@ -1,7 +1,7 @@
 import { useRef, useState, type RefObject } from "react";
 import type { createScene } from "./ModelScene";
 import type { Building } from "../domain/plan";
-import { stairPair } from "../domain/stair";
+import { stairFrame, stairPair } from "../domain/stair";
 type Scene = NonNullable<ReturnType<typeof createScene>>;
 export function StairTour({
   scene,
@@ -34,6 +34,7 @@ export function StairTour({
         )}
       </small>
     );
+  const step = stairFrame(stairPair(model, floor, choices[0])!.start);
   function start(dest: number) {
     const controller = scene.current?.climb(dest, progress, (id) => {
       progress(-1);
@@ -105,6 +106,18 @@ export function StairTour({
             {l("Cancel", "वापस")}
           </button>
         </>
+      )}
+      {fraction < 0 && (
+        <small style={{ width: "100%", textAlign: "center" }}>
+          {l("18 steps · tread ", "18 पायदान · पैर रखने की जगह ")}
+          {(step.run * 12).toFixed(1)}
+          {l(" in · rise ", " इंच · ऊँचाई ")}
+          {(step.riser * 12).toFixed(1)}
+          {l(
+            " in. Verify on site with an engineer.",
+            " इंच। साइट पर इंजीनियर से माप जाँचें।",
+          )}
+        </small>
       )}
     </div>
   );

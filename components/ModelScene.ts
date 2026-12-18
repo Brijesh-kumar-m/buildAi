@@ -1,4 +1,4 @@
-import { stairPair, stairPose } from "../domain/stair";
+import { exitYaw, stairPair, stairPose } from "../domain/stair";
 import { canWalk } from "../domain/study";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -67,7 +67,7 @@ export function createScene(
     );
     if (type === "Stairs") {
       const down = arrival?.id === r.id ? arrival.down : !options.floor;
-      const pose = stairPose(r, 1, down);
+      const pose = stairPose(r, 1, down, exitYaw(model, options.floor, down));
       eye.position.set(pose.x, 4.65, pose.z);
       eye.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
     }
@@ -499,7 +499,8 @@ export function createScene(
       pair = stairPair(model, from, to);
     if (!pair) return;
     const landingId = pair.end.id;
-    const down = from > to;
+    const down = from > to,
+      exit = exitYaw(model, to, down);
     update({
       ...initial,
       stack: false,
@@ -512,7 +513,7 @@ export function createScene(
     resetTrip = () => progress(-1);
     overlay.visible = false;
     const pose = (n: number) => {
-      const p = stairPose(pair.start, n, down);
+      const p = stairPose(pair.start, n, down, exit);
       eye.position.set(p.x, p.height + 4.65, p.z);
       eye.rotation.set(p.pitch, p.yaw, 0, "YXZ");
       ceilingLight.position.copy(eye.position);

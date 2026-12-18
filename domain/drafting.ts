@@ -11,6 +11,7 @@ import {
   openings,
   roomName,
 } from "./plan";
+import { stairFrame } from "./stair";
 import { outline } from "./parcel";
 import { wallParts } from "./walls";
 
@@ -228,7 +229,12 @@ export function cadFloor(m: Building, f: number) {
     const size = Math.min(0.76 * u, r.w / (0.75 * Math.max(name.length, 10)));
     label("ROOM", x, y - size * 0.8, name.toUpperCase(), size);
     label("ROOM", x, y + size * 0.8, r.w + "' x " + r.h + "'", size * 0.8);
-    if (r.type === "Stairs")
+    if (r.type === "Stairs" && r.landing) {
+      const { x, z, w, d, run } = stairFrame(r);
+      for (let i = 0; i <= 9; i++)
+        line("STAIR", x, z + 2.45 + i * run, x + w, z + 2.45 + i * run);
+      line("STAIR", x + w / 2, z + 2.45, x + w / 2, z + d);
+    } else if (r.type === "Stairs")
       for (let i = 1; i < 11; i++)
         line(
           "STAIR",

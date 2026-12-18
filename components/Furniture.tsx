@@ -1,3 +1,4 @@
+import { stairFrame } from "../domain/stair";
 import type { Room, Space } from "../domain/plan";
 export const tones: Record<Space, string> = {
   Living: "#fff3df",
@@ -333,7 +334,10 @@ export function Furniture({ r }: { r: Room }) {
         </g>
       );
     if (t === "Stairs") {
-      const d = (h - 2.8) / 10;
+      const frame = stairFrame(r);
+      const end = r.landing ? frame.d + 0.34 : h - 0.42;
+      const start = r.landing ? 2.79 : 2.4;
+      const d = r.landing ? frame.run : (h - 2.8) / 10;
       return (
         <g>
           <rect
@@ -343,20 +347,20 @@ export function Furniture({ r }: { r: Room }) {
             height={h - 0.84}
             fill="#f7f4ef"
           />
-          {rows(11).map((i) => (
-            <path key={i} d={"M.44 " + (2.4 + i * d) + "H" + (w - 0.44)} />
+          {rows(r.landing ? 10 : 11).map((i) => (
+            <path key={i} d={"M.44 " + (start + i * d) + "H" + (w - 0.44)} />
           ))}
-          <path d={"M" + w / 2 + " 2.4V" + (h - 0.42)} strokeWidth=".27" />
+          <path d={"M" + w / 2 + " " + start + "V" + end} strokeWidth=".27" />
           <path
             d={
               "M" +
               w * 0.25 +
               " " +
-              (h - 0.78) +
+              (end - 0.36) +
               "V1.45H" +
               w * 0.75 +
               "V" +
-              (h - 1.15) +
+              (end - 0.73) +
               "m-.48 -.65l.48 .65l.48 -.65"
             }
             fill="none"

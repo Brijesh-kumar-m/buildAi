@@ -90,6 +90,7 @@ export const roomSchema = z.object({
   y: distance,
   w: distance.min(3),
   h: distance.min(3),
+  landing: z.literal(true).optional(),
   flow: z.boolean().optional(),
   door: z.number().min(0).max(1).optional(),
   window: z.enum(["auto", "off", "left", "right", "top", "bottom"]).optional(),
@@ -246,6 +247,7 @@ export function openPair(a: Room, b: Room) {
     !(a.type === "Kitchen" && b.type === "Passage")
   );
 }
+export const stairLanding = 3.1;
 function join(r: Room, other: Room): Opening | undefined {
   const side: Side | undefined =
     r.x === endX(other)
@@ -264,6 +266,25 @@ function join(r: Room, other: Room): Opening | undefined {
     across ? r.w : r.h,
     across ? endX(other) - r.x : endY(other) - r.y,
   );
+  // New stairs have a level landing at the road-facing end. Never
+  // connect a neighbouring room to the half landing or the treads.
+  const stairs =
+    r.type === "Stairs" ? r : other.type === "Stairs" ? other : undefined;
+  if (stairs?.landing) {
+    if (across) {
+      if (side !== (stairs === r ? "bottom" : "top")) return;
+    } else {
+      const lo = Math.max(s, endY(stairs) - r.y - stairLanding - 0.34);
+      const hi = Math.min(e, endY(stairs) - r.y);
+      if (fmt(hi - lo) < 3) return;
+      return {
+        side,
+        start: fmt(lo + 0.2),
+        size: fmt(Math.min(3, hi - lo - 0.4)),
+        to: other.id,
+      };
+    }
+  }
   const span = fmt(e - s);
   if (span < 3) return;
   if (openPair(r, other))

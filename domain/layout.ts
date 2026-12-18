@@ -164,7 +164,7 @@ export function classic(b: Brief, variant: number) {
   const flipped = variant === 1;
   const passage = W >= 28 ? 4 : 3.5;
   const total = W - passage;
-  const stairH = hasStair ? (H >= 43 ? 11 : 10) : 0;
+  const stairH = hasStair ? (H >= 49 ? 13.5 : H >= 43 ? 11 : 10) : 0;
   const widths = [
     ...new Set([
       quarter(total * 0.5),
@@ -221,6 +221,7 @@ export function classic(b: Brief, variant: number) {
           ) =>
             plan.push({
               type,
+              ...(type === "Stairs" ? { landing: true as const } : {}),
               id: "L" + f + "R" + plan.length,
               name: "",
               x: fmt(x),

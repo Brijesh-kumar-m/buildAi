@@ -754,8 +754,8 @@ function surface(p: Parts, f: number, r: Room, s: Scheme) {
 function stair(p: Parts, r: Room, f: number, cut: boolean, last: boolean) {
   const B = p.put;
   p.mark(f, r, "stairs");
-  const { w, d, x, z, riser, run } = stairFrame(r);
-  B(x + w / 2, z + d + 0.9, -0.16, w, 1.8, 0.16, "#d7baa0");
+  const { landing, w, d, x, z, riser, run } = stairFrame(r);
+  B(x + w / 2, z + d + landing / 2, -0.16, w, landing, 0.16, "#d7baa0");
   const lower = last && f > 0;
   const scale = cut ? 0.39 : 1;
   const height = scale * levelHeight;
@@ -916,14 +916,14 @@ export function makeBuilding(model: Building, opts: Settings) {
         );
       if (stairs) {
         if (flight !== undefined && f === flight + 1) {
-          const { x, z, w, d } = stairFrame(r);
-          B(x + w / 2, z + d + 0.9, -0.16, w, 1.8, 0.16, "#d7baa0");
+          const { landing, x, z, w, d } = stairFrame(r);
+          B(x + w / 2, z + d + landing / 2, -0.16, w, landing, 0.16, "#d7baa0");
           B(
             x + w / 2,
-            z + (d + 1.8) / 2,
+            z + (d + landing) / 2,
             9.85,
             w + 0.72,
-            d + 2.46,
+            d + landing + 0.66,
             0.14,
             "#fff6e4",
           );

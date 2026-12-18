@@ -2,6 +2,7 @@ import { of, line, sum, type Project } from "./model";
 import { openings, review, type Building } from "./plan";
 import { analyse, quality, type Learning } from "./choices";
 import { takeoff } from "./scope";
+import { stairFrame } from "./stair";
 import { wallParts } from "./walls";
 
 export function study(p: Project, m: Building, learning?: Learning) {
@@ -43,9 +44,12 @@ export function study(p: Project, m: Building, learning?: Learning) {
 }
 export function canWalk(m: Building, f: number, x: number, z: number) {
   return (
-    m.floors[f].some(
-      (r) => x >= r.x && x <= r.x + r.w && z >= r.y && z <= r.y + r.h,
-    ) &&
+    m.floors[f].some((r) => {
+      if (x < r.x || x > r.x + r.w || z < r.y || z > r.y + r.h) return false;
+      if (r.type !== "Stairs" || !r.landing) return true;
+      const frame = stairFrame(r);
+      return z >= frame.z + frame.d + 0.12;
+    }) &&
     !wallParts(m, f).some((w) => {
       if (w.kind === "door" && !w.outside) return false;
       const a = Math.abs(w.x - x),
