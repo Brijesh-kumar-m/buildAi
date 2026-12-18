@@ -42,11 +42,20 @@ export function stairPose(r: Room, fraction: number, down = false) {
     Math.max(0, 1 - t, t - 23) * 0.95 -
     Math.sin(Math.PI * u) * 1.35;
   const height = steps * riser + 0.035 * Math.sin(2 * Math.PI * steps);
+  // Turn across the final landing before the front wall fills the view.
+  const finalTurn = Math.max(0, Math.min(1, (fraction - 0.89) / 0.11));
+  const ease = finalTurn * finalTurn * (3 - 2 * finalTurn);
   return {
     x: px,
     z: pz,
     height,
-    yaw: -Math.PI * turn + (down ? Math.PI : 0),
-    pitch: (down ? -0.56 : -0.14) + 0.11 * Math.sin(Math.PI * u),
+    yaw:
+      -Math.PI * turn +
+      (down ? Math.PI : 0) +
+      (down ? 1 : -1) * (Math.PI - 1.2) * ease,
+    pitch:
+      (down ? -0.56 : -0.14) * (1 - ease) -
+      0.2 * ease +
+      0.11 * Math.sin(Math.PI * u),
   };
 }

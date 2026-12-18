@@ -69,7 +69,7 @@ export function createScene(
       const down = arrival?.id === r.id ? arrival.down : !options.floor;
       const pose = stairPose(r, 1, down);
       eye.position.set(pose.x, 4.65, pose.z);
-      eye.rotation.set(-0.2, down ? -1.2 : 1.2, 0, "YXZ");
+      eye.rotation.set(pose.pitch, pose.yaw, 0, "YXZ");
     }
     arrival = undefined;
     eye.fov = eye.aspect < 1 ? 87 : 68;
@@ -213,7 +213,12 @@ export function createScene(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setPixelRatio(
+      Math.min(
+        window.devicePixelRatio || 1,
+        options?.flight === undefined ? 1.8 : 1,
+      ),
+    );
     renderer.setSize(w, h, false);
     eye.aspect = w / h;
     eye.updateProjectionMatrix();
@@ -257,6 +262,7 @@ export function createScene(
       options.roomId !== settings.roomId ||
       options.outside !== settings.outside ||
       options.tall !== settings.tall;
+    const changedFlight = options?.flight !== settings.flight;
     options = settings;
     inside = !!settings.roomId;
     controls.enabled = !inside;
@@ -266,6 +272,7 @@ export function createScene(
     group = makeBuilding(model, settings);
     scene.add(group);
     renderer.shadowMap.needsUpdate = true;
+    if (changedFlight) resize();
     if (refit) fit("angle");
     draw();
   }
@@ -537,7 +544,7 @@ export function createScene(
     }
     function tick(now: number) {
       if (!travelling || closed || paused) return;
-      seek(n + (last ? Math.min(125, now - last) : 0) / 7200);
+      seek(n + (last ? Math.min(450, now - last) : 0) / 7200);
       last = now;
       if (travelling) flightFrame = requestAnimationFrame(tick);
     }

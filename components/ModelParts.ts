@@ -861,7 +861,7 @@ export function makeBuilding(model: Building, opts: Settings) {
       B(W / 2, D / 2, -0.76, W + 0.33, D + 0.33, 0.33, "#9caba9");
     }
     const parts = wallParts(model, f);
-    if (opts.roomId && (flight === undefined || flight === f)) {
+    if (opts.roomId && flight === undefined) {
       // Illustrative garden outside the room camera, excluded from plans and quantities.
       B(W / 2, D / 2, -1, W + 105, D + 105, 0.2, "#94ad7a");
       for (const j of [-1, 1])
@@ -890,6 +890,19 @@ export function makeBuilding(model: Building, opts: Settings) {
     }
     for (const r of rooms) {
       const stairs = r.type === "Stairs";
+      // During the guided flight, keep the adjacent rooms but skip the
+      // off-camera furniture, trim, floor seams and individual light fixtures.
+      if (flight !== undefined && !stairs) {
+        const cx = r.x + r.w / 2,
+          cz = r.y + r.h / 2;
+        p.mark(f, r, "floor");
+        B(cx, cz, -0.16, r.w, r.h, 0.16, s.deck);
+        if (!exterior(r.type)) {
+          p.mark(f, r, "roof");
+          B(cx, cz, 9.88, r.w, r.h, 0.12, "#fff8eb");
+        }
+        continue;
+      }
       if (
         !stairs ||
         !f ||
