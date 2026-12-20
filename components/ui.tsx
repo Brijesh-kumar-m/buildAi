@@ -224,7 +224,7 @@ export const errorMessages: Record<string, [string, string]> = {
     "The private data folder needs setup. See HOSTINGER.md.",
     "निजी डेटा फ़ोल्डर की सेटिंग जाँचें। तरीका HOSTINGER.md में है।",
   ],
-  SETUP_CODE: ["Check the setup code.", "सेटअप कोड जाँचें।"],
+  SETUP_CODE: ["Copy the current setup code from your hosting settings.", "सेटअप कोड नहीं मिला। होस्टिंग सेटिंग से नया BUILDAI_SETUP_CODE कॉपी करें।"],
   CLOSED: [
     "Registration is closed. Sign in with your account.",
     "नए खाते बंद हैं। अपने खाते से लॉग इन करें।",

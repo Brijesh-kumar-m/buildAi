@@ -23,7 +23,14 @@ export function validSetup(value: unknown) {
   )
     return false;
   const digest = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(digest(secret), digest(value.trim()));
+  const expected = digest(secret);
+  const input = value.trim();
+  if (timingSafeEqual(expected, digest(input))) return true;
+  // Vercel's copy action can include the environment-variable assignment.
+  // Accept only a single literal assignment, never evaluate shell input.
+  const match = /^(?:export[ \t]+)?BUILDAI_SETUP_CODE[ \t]*=[ \t]*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s"'=]+))$/.exec(input);
+  if (!match) return false;
+  return timingSafeEqual(expected, digest(match[1] ?? match[2] ?? match[3]));
 }
 // Never initialise a second, empty workspace in a replaceable build directory.
 export function checkStorage() {

@@ -382,8 +382,8 @@ export function AuthForm({ demo = false }: { demo?: boolean }) {
             <input required name="name" />
           </label>
           <label className="field">
-            {l("Business name", "फर्म का नाम")}
-            <input name="org" required />
+            {l("Business name", "फर्म का नाम (कारोबार का नाम)")}
+            <input name="org" required placeholder={l("Example: Manohar Babu Construction", "जैसे मनोहर बाबू कंस्ट्रक्शन")} />
           </label>
           {needsSetup && (
             <label className="field">
@@ -391,11 +391,15 @@ export function AuthForm({ demo = false }: { demo?: boolean }) {
               <input
                 type="password"
                 name="setup"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={l("Paste the setup code", "यहाँ सेटअप कोड पेस्ट करें")}
                 autoComplete="off"
                 required
                 minLength={24}
                 maxLength={512}
               />
+              <small>{l("Paste the code or the full BUILDAI_SETUP_CODE=… line.", "सिर्फ़ कोड या BUILDAI_SETUP_CODE= से शुरू होने वाली पूरी लाइन डालें।")}</small>
             </label>
           )}
         </>

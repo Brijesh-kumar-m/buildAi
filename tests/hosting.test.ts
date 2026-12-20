@@ -17,9 +17,13 @@ const owner = {
   password: "Test-password-example",
 };
 test("Hostinger package fails closed, prevents public signup and never exports code", async () => {
-  const { checkStorage } = await import("../server/platform");
+  const { checkStorage, validSetup } = await import("../server/platform");
   assert.throws(() => checkStorage(), /HOST_SETUP/);
   process.env.BUILDAI_SETUP_CODE = code;
+  for (const s of [code, "BUILDAI_SETUP_CODE="+code, 'BUILDAI_SETUP_CODE="'+code+'"', " export BUILDAI_SETUP_CODE = '"+code+"' "])
+    assert.ok(validSetup(s));
+  for (const s of ["WRONG="+code, "BUILDAI_SETUP_CODE="+code+"x", "BUILDAI_SETUP_CODE="+code+"\nEXTRA=1", "BUILDAI_SETUP_CODE=", null])
+    assert.equal(validSetup(s), false);
   checkStorage();
   const { auth, snapshot, registrationOpen, demoEnabled } =
     await import("../server/db");

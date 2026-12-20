@@ -68,7 +68,7 @@ test("Supabase mode persists across cold requests, rejects stale writes, offline
         password: "password-for-test",
       };
       assert.throws(() => auth("register", data), /SETUP_CODE/);
-      session = auth("register", { ...data, setup }).session;
+      session = auth("register", { ...data, setup: 'BUILDAI_SETUP_CODE="' + setup + '"' }).session;
     });
     await run(() => {
       assert.ok(!registrationOpen());
