@@ -84,6 +84,7 @@ import { study } from "../domain/study";
 import { rupees as priceLabel } from "../domain/model";
 import { candidates } from "../domain/layout";
 import { Modal, Select, useApp } from "./ui";
+import {SiteReview,ReviewSheet} from "./SiteReview";
 import { PrayerNote } from "./PrayerNote";
 import { cadFloor } from "../domain/drafting";
 import PlanDrawing from "./PlanDrawing";
@@ -174,6 +175,7 @@ function BriefForm({
     set({
       ...b,
       [k]: val,
+      ...(k==="floors"&&b.site?{site:{...b.site,surveyed:false,heights:Array.from({length:Math.min(4,Math.max(1,Number(val)||1))},(_,i)=>b.site?.heights[i]??10)}}:{}),
       ...(k === "floors" && Number(val) > 1 ? { stairs: true } : {}),
     });
     fail("");
@@ -1518,6 +1520,7 @@ export default function Studio({ p }: { p: Project }) {
               </button>
             </div>
             <PrayerNote model={model} hi={hi} />
+            <SiteReview key={JSON.stringify(model)} m={model} p={p} hi={hi} locked={locked} apply={m=>commit(m)} />
             {approval}
             {previous && (
               <button
@@ -2071,6 +2074,7 @@ export default function Studio({ p }: { p: Project }) {
               <p>{note(l)}</p>
             </article>
           ))}
+          <ReviewSheet m={model} hi={hi} p={p}/>
         </section>
       )}
       {compact && editor && !modal && (

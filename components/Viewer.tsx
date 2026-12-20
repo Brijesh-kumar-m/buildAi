@@ -660,7 +660,7 @@ function renderImage(pixels:number) {try{
             </div>
             <small>
               {l("Enclosed area", "अंदर का क्षेत्र")} · {riseAt(model,floor)} ft{" "}
-              {l("assumed floor height", "अनुमानित ऊँचाई")}
+              {b.site?.surveyed&&b.site.heights.length===floors.length?l("Recorded height","दर्ज ऊँचाई"):l("assumed floor height", "अनुमानित ऊँचाई")}
             </small>
             {stack && (
               <small>
