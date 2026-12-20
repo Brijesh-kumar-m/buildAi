@@ -14,6 +14,7 @@ export async function teamRequest<T>(
 export const teamMessage = (err: unknown) =>
   (
     ({
+      CLOUD: "डेटा नहीं मिला। इंटरनेट जाँचें और सेव करने से पहले ताज़ा करें।",
       AUTH: "लॉगिन या साइट की पहुँच जाँचें।",
       LOGIN: "लॉगिन या पासवर्ड जाँचें। पहला पासवर्ड 24 घंटे चलता है।",
       NEW_PASSWORD: "नीचे अपना नया पासवर्ड बनाएँ।",

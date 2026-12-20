@@ -1,3 +1,4 @@
+import { workspace } from "./supabase";
 import { finalChecks, activeRelease } from "../domain/release";
 import { releaseSchema } from "../domain/model";
 import { warehouse, stored } from "../domain/inventory";
@@ -52,10 +53,15 @@ const dir = storageRoot;
 const storage = join(dir, "uploads");
 let connection: DatabaseSync;
 export function db() {
-  if (connection) return connection;
-  checkStorage();
-  mkdirSync(storage, { recursive: true, mode: 0o700 });
-  const d = new DatabaseSync(join(dir, "buildai.db"));
+  const work = workspace();
+  if (work?.db) return work.db;
+  if (!work) {
+    if (connection) return connection;
+    checkStorage();
+    mkdirSync(storage, { recursive: true, mode: 0o700 });
+  }
+  const d = new DatabaseSync(work?.path ?? join(dir, "buildai.db"));
+  if (work) work.db = d;
   d.exec(
     "PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;",
   );
@@ -123,7 +129,7 @@ CREATE TABLE IF NOT EXISTS crew(userId TEXT PRIMARY KEY REFERENCES users(id), lo
     CREATE TRIGGER IF NOT EXISTS wa_revoke AFTER UPDATE OF clientId,archived ON projects WHEN NEW.clientId<>OLD.clientId OR NEW.archived=1 BEGIN DELETE FROM wa_consent WHERE project=NEW.id; END;
     CREATE TRIGGER IF NOT EXISTS wa_phone AFTER UPDATE OF data ON clients WHEN json_extract(OLD.data,'$.phone') IS NOT json_extract(NEW.data,'$.phone') BEGIN DELETE FROM wa_consent WHERE client=NEW.id; END;
   `);
-  connection = d;
+  if (!work) connection = d;
   return d;
 }
 const encode = JSON.stringify;
@@ -188,7 +194,7 @@ export function logout(session: string) {
   db().prepare("DELETE FROM sessions WHERE hash=?").run(hash(session));
 }
 export const registrationOpen = () =>
-  process.env.BUILDAI_REGISTRATION !== "closed" &&
+  (process.env.BUILDAI_REGISTRATION !== "closed" || (process.env.BUILDAI_STORAGE === "supabase" && setupEnabled())) &&
   (!managed ||
     (setupEnabled() && !db().prepare("SELECT 1 FROM users LIMIT 1").get()));
 export const demoEnabled = () => !managed && process.env.BUILDAI_DEMO === "1";
@@ -493,7 +499,9 @@ function file(a: Actor, pid: string, input: Incoming, image = false): FileRef {
   db()
     .prepare("INSERT INTO files VALUES(?,?,?,?,?,?,?)")
     .run(id, a.org, pid, name, mime, version, bytes.length);
-  writeFileSync(join(storage, id), bytes, { mode: 0o600, flag: "wx" });
+  const work = workspace();
+  if (work) work.additions[id] = bytes.toString("base64");
+  else writeFileSync(join(storage, id), bytes, { mode: 0o600, flag: "wx" });
   return { id, mime, name, version };
 }
 export function readFile(session: string, id: string) {
@@ -503,7 +511,7 @@ export function readFile(session: string, id: string) {
     .get(org, id);
   if (!meta) throw Error("MISSING");
   return {
-    bytes: readFileSync(join(storage, id)),
+    get bytes() { return readFileSync(join(storage, id)); },
     mime: String(meta.mime),
     name: String(meta.name),
   };

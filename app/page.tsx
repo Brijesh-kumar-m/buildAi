@@ -39,6 +39,20 @@ import { Dashboard, Projects, alerts, Activity } from "../components/Dashboard";
 import { Details } from "../components/Project";
 import { api, Account, Dialogs, AuthForm } from "../components/Dialogs";
 import { of, openTask, today, type State } from "../domain/model";
+// Vercel test instances may lose a temporary demo. Check the cookie before
+// displaying data. Never replace a real account or replay an uncertain write.
+async function startDemo() {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const result = await api("demo", {});
+    for (const delay of [0, 550]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      const current = await api("state");
+      if (current.state) return current;
+      if (!current.demo || !result.state?.user.demo) throw Error("AUTH");
+    }
+  }
+  throw Error("DEMO_LOST");
+}
 function Sidebar() {
   const { state, go, open, l, title, page } = useApp(),
     u = state.user;
@@ -275,7 +289,7 @@ export default function App() {
           D(res.state.user.demo);
         } else if (res.demo && !localStorage.getItem("buildai.signedOut")) {
           D(true);
-          const user = await api("demo", {});
+          const user = await startDemo();
           S(user.state);
         } else D(!!res.demo);
       })
@@ -372,7 +386,7 @@ export default function App() {
     B(true);
     E("");
     try {
-      const r = await api(action, data);
+      const r = action === "demo" ? await startDemo() : await api(action, data);
       S(r.state);
       D(!!r.demo);
       enableRegistration(!!r.registration);
@@ -401,7 +415,14 @@ export default function App() {
     B(true);
     E("");
     try {
-      const r = await api("change", { ...change, version: state.version });
+      const body = { ...change, version: state.version, actor: state.user.id };
+      const r = await api("change", body).catch(async (err) => {
+        if (!state.user.demo || err.message !== "AUTH") throw err;
+        // AUTH is returned before any write. Retry only the same demo session.
+        const next = await api("state");
+        if (next.state?.user.id !== state.user.id) throw Error("DEMO_LOST");
+        return api("change", body);
+      });
       S(r.state);
       if(change.action!=="assistantBatch"&&!(change.action==="saveSet"&&modal?.type==="ask")) open(null);
       if (to) go(to, r.id);
@@ -411,7 +432,7 @@ export default function App() {
       return r.id;
     } catch (e) {
       const code = (e as Error).message;
-      if (code === "AUTH") S(undefined);
+      if (code === "AUTH" || code === "DEMO_LOST") S(undefined);
       E(errors(code, hi));
     } finally {
       B(false);
@@ -525,7 +546,7 @@ export default function App() {
               {hi ? "English" : "हिंदी"}
             </button>
             <AuthForm demo={demo} />
-            <a className="btn" href="/team">{l("Staff and supervisor login","स्टाफ और सुपरवाइजर लॉगिन")}</a>
+            <a className="btn" href="/team">{l("Engineer, staff and supervisor login","इंजीनियर, स्टाफ और सुपरवाइजर लॉगिन")}</a>
             {error && <p className="error">{error}</p>}
           </div>
         </div>

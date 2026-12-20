@@ -113,12 +113,13 @@ export default function Team() {
   }
   return (
     <main className="crewPage">
-      <header>
+      <div className="crewBrand">
         <HardHat size={32} /> BuildAI · साइट टीम
-      </header>
+      </div>
       {!s ? (
         <form className="panel crewFields" onSubmit={(e) => submit("login", e)}>
           <h1>स्टाफ, सुपरवाइजर और इंजीनियर लॉगिन</h1>
+          <p className="crewHelp">ठेकेदार से मिला लॉगिन नंबर और पासवर्ड डालें। पहली बार 24 घंटे के अंदर अपना पासवर्ड बनाएँ।</p>
           <label>
             लॉगिन नंबर
             <input
@@ -153,7 +154,7 @@ export default function Team() {
           <button disabled={busy} className="btn primary">
             {newPass ? "पासवर्ड बनाएँ और खोलें" : "लॉगिन करें"}
           </button>
-          <a href="/">मालिक का डैशबोर्ड</a>
+          <a href="/">ठेकेदार का डैशबोर्ड</a>
         </form>
       ) : (
         <section key={s.siteId}>

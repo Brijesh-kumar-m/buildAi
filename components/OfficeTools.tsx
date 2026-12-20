@@ -28,7 +28,7 @@ type Alerts = {
   history: { status: string; amount: number; day: string }[];
 };
 export function OfficeTools() {
-  const { state, l } = useApp(),
+  const { state, l, go } = useApp(),
     sites = state.projects.filter(
       (p) => !p.archived && p.status !== "Cancelled",
     );
@@ -113,8 +113,17 @@ export function OfficeTools() {
               <a className="textlink" href="/team">
                 इंजीनियर, स्टाफ और सुपरवाइजर लॉगिन खोलें ↗
               </a>
+              {current && (
+                <div className="crewHelp">
+                  <strong>इंजीनियर को नक्शा कैसे दिखाएँ?</strong>
+                  <p>नीचे नाम भरें, ज़िम्मेदारी में इंजीनियर चुनें और लॉगिन बनाएँ। पहले नंबर और पासवर्ड लिख लें। फिर इसी साइट का 2D नक्शा सेव करें।</p>
+                  <button className="btn" type="button" onClick={() => go("plan", current.id)}>
+                    {current.name} · 2D नक्शा खोलें
+                  </button>
+                </div>
+              )}
               <small>
-                इंजीनियर को इस साइट का नक्शा दिखाने के लिए 2D नक्शा खोलकर सेव करें। स्टाफ को अपने नाम और बिना नाम वाले काम दिखेंगे। काम देते समय यही नाम
+                स्टाफ को अपने नाम और बिना नाम वाले काम दिखेंगे। काम देते समय यही नाम
                 लिखें। सुपरवाइजर सभी काम, हाज़िरी और सामान भी देखेंगे। दोनों फ़ोटो और
                 दिक्कत दर्ज कर सकते हैं।
               </small>

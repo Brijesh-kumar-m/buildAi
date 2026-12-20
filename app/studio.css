@@ -997,3 +997,34 @@
   flex-shrink: 0;
   accent-color: #ed631e;
 }
+
+.planShortcuts { display: none; }
+@media screen and (max-width: 760px) {
+  .studioScreen > .workbench { display: contents; }
+  .studioScreen > .planTop { order: -5; }
+  .studioScreen > .planSummary { order: -4; }
+  .studioScreen > .planShortcuts {
+    order: -3;
+    display: flex;
+    gap: 8px;
+  }
+  .planShortcuts button {
+    flex: 1;
+    min-height: 40px;
+    border: 1px solid #bddbd1;
+    border-radius: 10px;
+    background: #eff8f5;
+    color: #145843;
+    font-weight: 650;
+    font-size: 14px;
+  }
+  .studioScreen .labTrigger, .studioScreen .survey { scroll-margin-top: calc(var(--top) + 12px); }
+  .studioScreen .drawingCard { order: -2; display: flex; flex-direction: column; }
+  .drawingCard > .optionBand { order: -5; }
+  .drawingCard > .canvasBar { order: -4; }
+  .drawingCard > .sheet { order: -3; height: clamp(315px, 48dvh, 540px); flex: none; }
+  .drawingCard > .canvasFoot { order: -2; }
+  .studioScreen .planSummary { padding: 10px; }
+  .studioScreen .optionBand { padding: 8px; }
+  .studioScreen .canvasBar { padding: 8px; }
+}

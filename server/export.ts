@@ -1,5 +1,6 @@
 import { journal } from "../domain/office";
-import { sourceEnabled } from "./platform";
+import { cloudFile } from "./supabase";
+import { cloud, sourceEnabled } from "./platform";
 import { accounts } from "../domain/accounts";
 import { ZipFile } from "yazl";
 import { Readable } from "node:stream";
@@ -14,6 +15,12 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "server/supabase.ts",
+  "supabase/buildai.sql",
+  "supabase/gateway.js",
+  "SUPABASE.md",
+  "scripts/cloud-backup.mjs",
+  "tests/cloud.test.ts",
   "domain/release.ts",
   "tests/release.test.ts",
   "domain/inspection.ts",
@@ -326,6 +333,15 @@ export function exportRecords(session: string) {
     zip.addBuffer(Buffer.from("\ufeff" + csv(rows)), name);
   for (const f of files) {
     const ext = String(f.mime).split("/")[1];
+    if (cloud) {
+      zip.addReadStreamLazy("files/" + f.id + "." + ext, (cb) => {
+        cloudFile(String(f.id)).then(
+          bytes => cb(null, Readable.from([bytes])),
+          err => cb(err, Readable.from([])),
+        );
+      });
+      continue;
+    }
     zip.addFile(
       resolve(process.env.BUILDAI_DATA || "data", "uploads", String(f.id)),
       "files/" + f.id + "." + ext,

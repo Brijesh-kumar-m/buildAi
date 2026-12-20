@@ -1521,7 +1521,7 @@ export default function Studio({ p }: { p: Project }) {
                     }}
                   >
                     <Copy size={16} />
-                    {l("Edit copy", "कॉपी बदलें")}
+                    {l("Edit copy", "कॉपी में बदलाव")}
                   </button>
                 ) : (
                   <button className="btn primary" onClick={() => show("save")}>
@@ -1539,7 +1539,7 @@ export default function Studio({ p }: { p: Project }) {
             <h2>
               {l(
                 "Set the buildable rectangle",
-                "निर्माण के लिए आयताकार जगह तय करें",
+                "घर बनाने की जगह तय करें",
               )}
             </h2>
             <p>
@@ -1584,6 +1584,22 @@ export default function Studio({ p }: { p: Project }) {
                 <Settings2 size={16} />
                 {l("Requirements", "ज़रूरतें बदलें")}
               </button>
+            </div>
+            <div className="planShortcuts">
+              <button type="button" onClick={e => {
+                const button = e.currentTarget.closest(".studioScreen")?.querySelector<HTMLButtonElement>(".labTrigger");
+                if (button?.getAttribute("aria-expanded") === "false") button.click();
+                button?.focus({preventScroll: true});
+                button?.scrollIntoView({block:"start"});
+              }}>{l("Compare plans", "दो नक्शे देखें")}</button>
+              <button type="button" onClick={e => {
+                const panel = e.currentTarget.closest(".studioScreen")?.querySelector<HTMLDetailsElement>(".survey");
+                if (panel) {
+                  panel.open = true;
+                  panel.querySelector("summary")?.focus({preventScroll: true});
+                  panel.scrollIntoView({block:"start"});
+                }
+              }}>{l("Site checks", "साइट की जाँच")}</button>
             </div>
             <PrayerNote model={model} hi={hi} />
             <SiteReview
@@ -1746,7 +1762,7 @@ export default function Studio({ p }: { p: Project }) {
                   <summary>
                     {l(
                       "CAD · snap, layers and alignment",
-                      "CAD · ग्रिड, माप और दीवार मिलाएँ",
+                      "दीवार मिलाएँ, माप और लाइन खींचें",
                     )}
                   </summary>
                   <div className="buildStack">

@@ -475,8 +475,8 @@ export function customerFile(token: string, id: string) {
   if (!row) throw Error("MISSING");
   return {
     mime: String(row.mime),
-    bytes: readFileSync(
-      resolve(process.env.BUILDAI_DATA || "data", "uploads", id),
-    ),
+    get bytes() {
+      return readFileSync(resolve(process.env.BUILDAI_DATA || "data", "uploads", id));
+    },
   };
 }

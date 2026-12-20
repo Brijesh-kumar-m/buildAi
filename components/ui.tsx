@@ -217,12 +217,14 @@ const values: Record<string, string> = {
 export const tr = (s: string, hi: boolean) =>
   hi && Object.hasOwn(values, s) ? values[s] : s;
 export const errorMessages: Record<string, [string, string]> = {
+  DEMO_LOST: ["Temporary demo expired. Open a new demo. The last change was not saved.", "डेमो बंद हो गया। आखिरी बदलाव सेव नहीं हुआ। दोबारा डेमो देखें दबाएँ।"],
+  CLOUD: ["Storage unavailable. Check the last save before retrying.", "डेटा से कनेक्शन नहीं हुआ। दोबारा एंट्री से पहले पिछला रिकॉर्ड जाँचें।"],
   AUTH: ["Sign in again to continue.", "फिर से लॉग इन करें।"],
   HOST_SETUP: [
     "The private data folder needs setup. See HOSTINGER.md.",
     "निजी डेटा फ़ोल्डर की सेटिंग जाँचें। तरीका HOSTINGER.md में है।",
   ],
-  SETUP_CODE: ["Check the setup code from hPanel.", "hPanel का सेटअप कोड जाँचें।"],
+  SETUP_CODE: ["Check the setup code.", "सेटअप कोड जाँचें।"],
   CLOSED: [
     "Registration is closed. Sign in with your account.",
     "नए खाते बंद हैं। अपने खाते से लॉग इन करें।",

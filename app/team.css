@@ -8,14 +8,14 @@
   gap: 14px;
   color: #202932;
 }
-.crewPage header {
+.crewPage .crewBrand {
   font-size: 20px;
   font-weight: 750;
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.crewPage header svg {
+.crewPage .crewBrand svg {
   color: var(--orange);
 }
 .crewPage h1 {
@@ -252,3 +252,16 @@
 }
 
 .crewPage .floorSvg { height: auto; }
+
+.crewPage .crewBrand { line-height: 1.35; padding: 2px 0; }
+.crewHelp {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #20594f;
+  background: #eff8f5;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.crewHelp p { margin: 5px 0 10px; }
+.crewHelp button { max-width: 100%; white-space: normal; height: auto; }

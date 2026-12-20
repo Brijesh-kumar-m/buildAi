@@ -2,8 +2,13 @@ import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { join, resolve, sep, isAbsolute } from "node:path";
 import { createHash, timingSafeEqual } from "node:crypto";
 import config from "../buildai.config.json";
+export const cloud = !!(
+  process.env.BUILDAI_SUPABASE_URL ||
+  process.env.BUILDAI_SUPABASE_KEY ||
+  process.env.BUILDAI_STORAGE === "supabase"
+);
 export const managed =
-  config.hostinger || process.env.BUILDAI_HOSTINGER === "1";
+  cloud || config.hostinger || process.env.BUILDAI_HOSTINGER === "1";
 export const sourceEnabled = !managed && process.env.BUILDAI_SOURCE === "1";
 export const storageRoot = resolve(process.env.BUILDAI_DATA || "data");
 export const setupEnabled = () =>
@@ -22,6 +27,7 @@ export function validSetup(value: unknown) {
 }
 // Never initialise a second, empty workspace in a replaceable build directory.
 export function checkStorage() {
+  if (cloud) throw Error("CLOUD");
   if (!managed) return;
   try {
     if (!isAbsolute(process.env.BUILDAI_DATA || "")) throw Error();

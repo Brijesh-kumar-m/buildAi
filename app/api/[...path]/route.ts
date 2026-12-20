@@ -1,5 +1,6 @@
 import { reminders } from "../../../server/reminders";
-import { managed } from "../../../server/platform";
+import { withBook, cloudFile } from "../../../server/supabase";
+import { cloud, managed } from "../../../server/platform";
 import {
   business,
   visit,
@@ -18,6 +19,7 @@ import {
 } from "../../../server/customer";
 import { NextRequest, NextResponse } from "next/server";
 import {
+  requireUser,
   crewLogin,
   crewView,
   crewWrite,
@@ -59,6 +61,7 @@ function fail(e: unknown) {
   const msg =
     e instanceof z.ZodError ? "INVALID" : e instanceof Error ? e.message : "";
   const known = [
+    "CLOUD",
     "AUTH",
     "NEW_PASSWORD",
     "CLOSED",
@@ -95,7 +98,7 @@ function fail(e: unknown) {
     );
   return json(
     { error: known.includes(msg) ? msg : "SERVER" },
-    msg === "AUTH"
+    msg === "CLOUD" ? 503 : msg === "AUTH"
       ? 401
       : msg === "MISSING"
         ? 404
@@ -109,7 +112,17 @@ function fail(e: unknown) {
   );
 }
 const getToken = (r: NextRequest) => r.cookies.get("buildai")?.value || "";
-export async function GET(req: NextRequest) {
+async function dispatch(req: NextRequest, handler: (r: NextRequest) => Promise<Response>) {
+  try {
+    return await withBook(() => handler(req));
+  } catch (e) {
+    return fail(cloud && (e as Error).message !== "CONFLICT" ? Error("CLOUD") : e);
+  }
+}
+export async function GET(req: NextRequest) { return dispatch(req, get); }
+export async function POST(req: NextRequest) { return dispatch(req, post); }
+
+async function get(req: NextRequest) {
   try {
     const [, , action, id] = req.nextUrl.pathname.split("/");
     const token = getToken(req);
@@ -157,8 +170,9 @@ export async function GET(req: NextRequest) {
         return json(selectedFor(token, req.nextUrl.pathname.split("/")[4]));
       if (id === "home") return json(customerView(session));
       if (id === "file") {
-        const f = customerFile(session, req.nextUrl.pathname.split("/")[4]);
-        return new Response(new Uint8Array(f.bytes), {
+        const id = req.nextUrl.pathname.split("/")[4];
+        const f = customerFile(session, id);
+        return new Response(new Uint8Array(cloud ? await cloudFile(id) : f.bytes), {
           headers: {
             ...headers,
             "Content-Type": f.mime,
@@ -197,7 +211,7 @@ export async function GET(req: NextRequest) {
     }
     if (action === "file") {
       const f = readFile(token, id);
-      return new Response(new Uint8Array(f.bytes), {
+      return new Response(new Uint8Array(cloud ? await cloudFile(id) : f.bytes), {
         headers: {
           ...headers,
           "Content-Type": f.mime,
@@ -257,7 +271,7 @@ export async function GET(req: NextRequest) {
     return fail(e);
   }
 }
-export async function POST(req: NextRequest) {
+async function post(req: NextRequest) {
   try {
     const action = req.nextUrl.pathname.split("/")[2],
       token = getToken(req);
@@ -400,8 +414,11 @@ export async function POST(req: NextRequest) {
       rate(token + "/diary", 60);
       return json({ id: submitDiary(token, data) });
     }
-    if (action === "change")
-      return json({ id: mutate(token, data), state: snapshot(token) });
+    if (action === "change") {
+      const {actor, ...input} = data ?? {};
+      if (actor !== undefined && requireUser(token).profile.id !== actor) throw Error("AUTH");
+      return json({ id: mutate(token, input), state: snapshot(token) });
+    }
     if (action === "ask") {
       rate(token + "/assistant", 60);
       const query = z

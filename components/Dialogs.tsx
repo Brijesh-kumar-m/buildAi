@@ -362,6 +362,14 @@ export function AuthForm({ demo = false }: { demo?: boolean }) {
     >
       <Logo />
       <h2>{title}</h2>
+      {needsSetup && canRegister && !recover && (
+        <div className="crewHelp">
+          {register ? l("Use the one-time code from your hosting settings.", "अपनी होस्टिंग की सेटिंग से पहली बार का सेटअप कोड लें।") :
+            <button type="button" className="textlink" onClick={() => open({ type:"register" })}>
+              {l("First time? Create the contractor account", "पहली बार यहाँ से ठेकेदार का खाता बनाएँ")}
+            </button>}
+        </div>
+      )}
       {!register && !recover && (
         <a href="/customer" className="textlink">
           {l("Customer sign-in", "अपने घर का काम देखने के लिए ग्राहक लॉगिन")}
