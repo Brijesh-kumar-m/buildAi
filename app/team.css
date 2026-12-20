@@ -221,3 +221,32 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.finalReview {
+  border-top: 1px solid #dce5df;
+  padding-top: 15px;
+}
+.finalReview summary {
+  color: #185b48;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.crewFields label.attest {
+  grid-template-columns: 24px 1fr;
+  align-items: start;
+  line-height: 1.5;
+}
+.attest input {
+  width: 18px;
+  height: 18px;
+  accent-color: #145843;
+}
+.releaseState {
+  font-size: 15px;
+  color: #155840;
+  background: #e1f4ea;
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}

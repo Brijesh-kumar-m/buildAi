@@ -1,6 +1,7 @@
 import { ReminderPractice, SetupGuide } from "./ReminderPractice";
 import { useState, useEffect } from "react";
 import { Users, MessageCircleCheck } from "lucide-react";
+import { activeRelease } from "../domain/release";
 import { useApp } from "./ui";
 import { teamRequest, teamMessage } from "../domain/team";
 import { rupees, of } from "../domain/model";
@@ -170,13 +171,32 @@ export function OfficeTools() {
                         )?.name
                       }{" "}
                       ·{" "}
-                      {t.decision === "Approved"
-                        ? "तकनीकी मंज़ूरी"
-                        : "बदलाव चाहिए"}
+                      {t.release
+                        ? (t.release.demo ? "डेमो · " : "") +
+                          (activeRelease(current)?.id === t.id
+                            ? "निर्माण की अंतिम मंज़ूरी"
+                            : "पुरानी निर्माण मंज़ूरी")
+                        : t.decision === "Approved"
+                          ? "शुरुआती राय · ठीक है"
+                          : "बदलाव चाहिए"}
                     </b>
                     <p>
                       {t.name} · {t.date} · {t.notes}
                     </p>
+                    {t.release && (
+                      <p>
+                        पंजीकरण {t.release.registration} · ड्रॉइंग{" "}
+                        {t.release.drawingRef} · अनुमति या छूट {t.release.permit}{" "}
+                        ·{" "}
+                        <a
+                          href={"/api/file/" + t.file?.id}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          PDF देखें
+                        </a>
+                      </p>
+                    )}
                   </article>
                 ))}
               {team?.members.map((m) => (

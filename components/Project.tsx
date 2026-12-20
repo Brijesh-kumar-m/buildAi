@@ -1,3 +1,4 @@
+import { activeRelease } from "../domain/release";
 import { Speak, CrewNeed, Books, Handover } from "./WorkDesk";
 import { InventoryTools, Trades } from "./SiteOps";
 import { Transfer } from "./SupplyDesk";
@@ -133,11 +134,69 @@ export function Details() {
       ) : page === "site" ? (
         <SiteBook key={p.id} p={p} />
       ) : page === "overview" ? (
-        <Overview p={p} />
+        <>
+          <ApprovalLine p={p} />
+          <Overview p={p} />
+        </>
       ) : (
         <Module p={p} />
       )}
     </div>
+  );
+}
+function ApprovalLine({ p }: { p: Project }) {
+  const { l, go } = useApp();
+  const current = activeRelease(p);
+  const drawing = p.rows.find((r) => r.id === current?.drawing);
+  if (
+    !current?.release ||
+    !drawing ||
+    (drawing.kind !== "plan" && drawing.kind !== "design")
+  )
+    return (
+      <button className="btn" onClick={() => go("plan", p.id)}>
+        {l(
+          "Engineer approval pending · Review 2D",
+          "इंजीनियर की मंज़ूरी बाकी · 2D जाँचें",
+        )}
+      </button>
+    );
+  return (
+    <section
+      className="panel"
+      style={{ padding: 14, marginBottom: 12, overflowWrap: "anywhere" }}
+    >
+      <b>
+        {current.release.demo ? l("DEMO · ", "डेमो · ") : ""}
+        {l(
+          "Engineer approval recorded for",
+          "इंजीनियर की मंज़ूरी सिर्फ़ इस नक्शे पर",
+        )}{" "}
+        · {drawing.name}
+        {drawing.kind === "design" ? " · v" + drawing.revision : ""}
+      </b>
+      <p>
+        {current.name} · {current.date} · {current.release.drawingRef}
+      </p>
+      {p.approvedId && p.approvedId !== drawing.id && (
+        <p role="alert">
+          {l(
+            "The customer selected a different version. Resolve this before work.",
+            "ग्राहक ने दूसरा वर्ज़न चुना है। काम से पहले दोनों की पसंद मिलाएँ।",
+          )}
+        </p>
+      )}
+      {current.file && (
+        <a
+          className="btn"
+          href={url(current.file.id)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {l("Engineer’s PDF", "इंजीनियर की PDF")}
+        </a>
+      )}
+    </section>
   );
 }
 function PDF({ p, full = false }: { p: Project; full?: boolean }) {

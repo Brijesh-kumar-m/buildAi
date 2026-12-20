@@ -169,8 +169,21 @@ const transaction = {
   amount: money.positive(),
   person: str.default(""),
 };
+export const releaseSchema = z.object({
+  demo: z.boolean().default(false),
+  registration: z.string().trim().min(3).max(90),
+  permit: z.string().trim().min(3).max(160),
+  drawingRef: z.string().trim().min(3).max(120),
+  revision: z.number().int().positive(),
+  measured: z.literal("yes"),
+  structure: z.literal("yes"),
+  services: z.literal("yes"),
+  local: z.literal("yes"),
+  signed: z.literal("yes"),
+});
 export const schemas = {
   technical: z.object({
+    release: releaseSchema.optional(),
     ...common,
     drawing: id,
     engineer: id,

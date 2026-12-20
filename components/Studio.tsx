@@ -84,7 +84,7 @@ import { study } from "../domain/study";
 import { rupees as priceLabel } from "../domain/model";
 import { candidates } from "../domain/layout";
 import { Modal, Select, useApp } from "./ui";
-import {SiteReview,ReviewSheet} from "./SiteReview";
+import { SiteReview, ReviewSheet } from "./SiteReview";
 import { PrayerNote } from "./PrayerNote";
 import { cadFloor } from "../domain/drafting";
 import PlanDrawing from "./PlanDrawing";
@@ -101,7 +101,7 @@ type Revision = Row<"plan">;
 const floorName = (f: number, l: L) =>
   f ? l("Floor " + f, "मंज़िल " + f) : l("Ground", "नीचे की मंज़िल");
 const flagText: Record<Issue["key"], [string, string]> = {
-  width:["Opening width does not fit", "दरवाज़े या खिड़की की चौड़ाई नहीं बैठती"],
+  width: ["Opening width does not fit", "दरवाज़े या खिड़की की चौड़ाई नहीं बैठती"],
   prayerGap: [
     "Keep the bathroom at least " + prayerGap + " ft from the pooja room.",
     "बाथरूम और पूजा घर के बीच कम से कम " + prayerGap + " फुट रखें।",
@@ -175,7 +175,18 @@ function BriefForm({
     set({
       ...b,
       [k]: val,
-      ...(k==="floors"&&b.site?{site:{...b.site,surveyed:false,heights:Array.from({length:Math.min(4,Math.max(1,Number(val)||1))},(_,i)=>b.site?.heights[i]??10)}}:{}),
+      ...(k === "floors" && b.site
+        ? {
+            site: {
+              ...b.site,
+              surveyed: false,
+              heights: Array.from(
+                { length: Math.min(4, Math.max(1, Number(val) || 1)) },
+                (_, i) => b.site?.heights[i] ?? 10,
+              ),
+            },
+          }
+        : {}),
       ...(k === "floors" && Number(val) > 1 ? { stairs: true } : {}),
     });
     fail("");
@@ -435,7 +446,9 @@ function Editor({
     [type, kind] = useState(r.type),
     [size, setSize] = useState(r.w + " × " + r.h),
     [flow, setFlow] = useState(!!r.flow),
-    [doorWidth,dw]=useState(r.doorWidth?.toString()??""), [windowWidth,ww]=useState(r.windowWidth?.toString()??""),[paint,colour]=useState(r.paint),
+    [doorWidth, dw] = useState(r.doorWidth?.toString() ?? ""),
+    [windowWidth, ww] = useState(r.windowWidth?.toString() ?? ""),
+    [paint, colour] = useState(r.paint),
     [door, setDoor] = useState(r.door ?? 0.55),
     [windowSide, setWindow] = useState(r.window || "auto"),
     [target, setTarget] = useState(""),
@@ -461,7 +474,10 @@ function Editor({
     const moved = x !== r.x || y !== r.y;
     const changed = patchRoom(next, f, r.id, {
       name: name.trim(),
-      paint,doorWidth:doorWidth?Number(doorWidth):undefined,windowWidth:windowWidth&&windowSide!=="off"?Number(windowWidth):undefined,
+      paint,
+      doorWidth: doorWidth ? Number(doorWidth) : undefined,
+      windowWidth:
+        windowWidth && windowSide !== "off" ? Number(windowWidth) : undefined,
       type,
       door,
       window: windowSide,
@@ -607,10 +623,51 @@ function Editor({
             />
           )}
           <div className="fields">
-           {access?.door&&!access.door.open&&!access.door.gate&&<label className="field">{l("Door width (ft)","दरवाज़े की चौड़ाई (फुट)")}<input type="number" min={2} max={8} step=".01" placeholder={String(access.door.size)} value={doorWidth} onChange={e=>dw(e.target.value)}/></label>}
-           {(access?.window||windowWidth)&&<label className="field">{l("Window width (ft)","खिड़की की चौड़ाई (फुट)")}<input type="number" min={1} max={14} step=".01" placeholder={String(access?.window?.size??"")} value={windowWidth} onChange={e=>ww(e.target.value)}/></label>}
-           <label className="field">{l("Wall colour · 3D","दीवार का रंग · 3D")}<input type="color" value={paint??"#fff7e7"} onChange={e=>colour(e.target.value)}/></label>
-           {paint&&<button type="button" className="btn" onClick={()=>colour(undefined)}>{l("Default colour","पहले वाला रंग")}</button>}
+            {access?.door && !access.door.open && !access.door.gate && (
+              <label className="field">
+                {l("Door width (ft)", "दरवाज़े की चौड़ाई (फुट)")}
+                <input
+                  type="number"
+                  min={2}
+                  max={8}
+                  step=".01"
+                  placeholder={String(access.door.size)}
+                  value={doorWidth}
+                  onChange={(e) => dw(e.target.value)}
+                />
+              </label>
+            )}
+            {(access?.window || windowWidth) && (
+              <label className="field">
+                {l("Window width (ft)", "खिड़की की चौड़ाई (फुट)")}
+                <input
+                  type="number"
+                  min={1}
+                  max={14}
+                  step=".01"
+                  placeholder={String(access?.window?.size ?? "")}
+                  value={windowWidth}
+                  onChange={(e) => ww(e.target.value)}
+                />
+              </label>
+            )}
+            <label className="field">
+              {l("Wall colour · 3D", "दीवार का रंग · 3D")}
+              <input
+                type="color"
+                value={paint ?? "#fff7e7"}
+                onChange={(e) => colour(e.target.value)}
+              />
+            </label>
+            {paint && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => colour(undefined)}
+              >
+                {l("Default colour", "पहले वाला रंग")}
+              </button>
+            )}
           </div>
           <div className="fields">
             <label className="field">
@@ -958,6 +1015,15 @@ export default function Studio({ p }: { p: Project }) {
         ? designId === approved.id
         : parent === approved.id),
     locked = (!!current?.locked || approvedOpen) && !dirty;
+  const reviewId =
+    dirty || !model
+      ? undefined
+      : p.rows.find(
+          (x) =>
+            x.id === (designId || current?.id) &&
+            (x.kind === "plan" || x.kind === "design") &&
+            fingerprint(x.model) === fingerprint(model),
+        )?.id;
   const [previous, keep] = useState(start.previous);
   function restoreApproved() {
     if (!approved) return;
@@ -1520,7 +1586,15 @@ export default function Studio({ p }: { p: Project }) {
               </button>
             </div>
             <PrayerNote model={model} hi={hi} />
-            <SiteReview key={JSON.stringify(model)} m={model} p={p} hi={hi} locked={locked} apply={m=>commit(m)} />
+            <SiteReview
+              revision={reviewId}
+              key={JSON.stringify([model, reviewId])}
+              m={model}
+              p={p}
+              hi={hi}
+              locked={locked}
+              apply={(m) => commit(m)}
+            />
             {approval}
             {previous && (
               <button
@@ -2074,7 +2148,7 @@ export default function Studio({ p }: { p: Project }) {
               <p>{note(l)}</p>
             </article>
           ))}
-          <ReviewSheet m={model} hi={hi} p={p}/>
+          <ReviewSheet revision={reviewId} m={model} hi={hi} p={p} />
         </section>
       )}
       {compact && editor && !modal && (

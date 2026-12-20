@@ -22,7 +22,8 @@ export const teamMessage = (err: unknown) =>
       DUPLICATE: "यह नाम पहले से है।",
       STOCK: "इतना सामान बाकी नहीं है।",
       DEPENDENCY: "पहले पिछला काम पूरा कराएँ।",
-      FILE: "6 MB तक की फ़ोटो चुनें।",
+      PLAN: "पहले नक्शे की सभी बताई गई कमियाँ ठीक करें।",
+      FILE: "फ़ोटो 6 MB तक या हस्ताक्षर वाली PDF 3 MB तक चुनें।",
       WAIT: "एक मिनट रुककर कोशिश करें।",
       INVALID: "भरी हुई जानकारी जाँचें।",
     }) as Record<string, string>

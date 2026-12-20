@@ -1,3 +1,5 @@
+import { finalChecks, activeRelease } from "../domain/release";
+import { releaseSchema } from "../domain/model";
 import { warehouse, stored } from "../domain/inventory";
 import { projectSchedule, ordered, shiftDate, span } from "../domain/schedule";
 import {
@@ -938,6 +940,27 @@ function change(
         if (row.type !== "Purchase") row.rate = 0;
       }
       if (row.kind === "attendance" && row.status === "Absent") row.units = 0;
+      if (row.kind === "technical" && row.release) {
+        const target = p!.rows.find((r) => r.id === row.drawing);
+        if (!target || (target.kind !== "plan" && target.kind !== "design"))
+          throw Error("MISSING");
+        if (
+          activeRelease(p!)?.drawing === target.id ||
+          target.revision !== row.release.revision ||
+          row.decision !== "Approved" ||
+          row.engineer !== a.profile.id
+        )
+          throw Error("CONFLICT");
+        if (finalChecks(target.model).blocked.length) throw Error("PLAN");
+        if (!upload || !/\.pdf$/i.test(upload.name)) throw Error("FILE");
+        const bytes = Buffer.from(upload.data, "base64");
+        if (
+          bytes.length > 3 * 1024 * 1024 ||
+          !bytes.subarray(0, 5).equals(Buffer.from("%PDF-")) ||
+          !bytes.subarray(-1024).includes("%%EOF")
+        )
+          throw Error("FILE");
+      }
       if (k === "document" && !upload && !old?.file) throw Error("FILE");
       if (upload && action === "save")
         row.file = file(a, p!.id, upload, k === "progress" || k === "log");
@@ -969,12 +992,28 @@ function change(
       return row.id;
     }
     let key = p.id;
-    if(action==="assistantBatch"){
-      if(crew||a.profile.role!=="contractor") throw Error("AUTH");
-      const q=z.object({text:z.string().min(1).max(500),day:z.string(),consent:z.array(z.string()).min(1).max(8)}).parse(data);
-      const proposed=proposals(p,q.text);
-      if(q.day!==today()||!proposed.length||encode(q.consent)!==encode(proposed.map(x=>x.label)))throw Error("CONFLICT");
-      for(const row of proposed)key=save(row.kind,{...row.value,date:q.day,notes:"Contractor confirmed · BuildAI"});
+    if (action === "assistantBatch") {
+      if (crew || a.profile.role !== "contractor") throw Error("AUTH");
+      const q = z
+        .object({
+          text: z.string().min(1).max(500),
+          day: z.string(),
+          consent: z.array(z.string()).min(1).max(8),
+        })
+        .parse(data);
+      const proposed = proposals(p, q.text);
+      if (
+        q.day !== today() ||
+        !proposed.length ||
+        encode(q.consent) !== encode(proposed.map((x) => x.label))
+      )
+        throw Error("CONFLICT");
+      for (const row of proposed)
+        key = save(row.kind, {
+          ...row.value,
+          date: q.day,
+          notes: "Contractor confirmed · BuildAI",
+        });
     } else if (action === "voiceBatch") {
       const entries = z
         .array(
@@ -1622,9 +1661,13 @@ export function crewView(key: string, site?: string) {
     siteId: p.id,
     sites,
     engineer,
+    demo: a.profile.demo,
+    currentRelease: engineer ? activeRelease(p)?.drawing : undefined,
     drawings: engineer
       ? [...of(p, "design"), ...of(p, "plan")].map(
-          ({ id, name, revision, model }) => ({
+          ({ id, name, revision, model, kind }) => ({
+            kind,
+            chosen: p.approvedId === id,
             id,
             name,
             revision,
@@ -1673,14 +1716,19 @@ export function crewWrite(key: string, input: unknown) {
     .parse(input);
   if (day !== today() || a.version !== version) throw Error("CONFLICT");
   if (a.profile.role === "engineer") {
+    const final = z.object({ op: z.string() }).parse(input).op === "release";
     const r = z
       .object({
-        op: z.literal("review"),
+        op: z.enum(["review", "release"]),
         drawing: z.uuid(),
         decision: z.enum(["Approved", "Changes"]),
         notes: z.string().trim().min(3).max(450),
       })
       .parse(input);
+    const release = final ? releaseSchema.parse(input) : undefined;
+    const upload = final
+      ? requestSchema.shape.upload.parse((input as { upload?: unknown }).upload)
+      : undefined;
     if (![...of(p, "design"), ...of(p, "plan")].some((x) => x.id === r.drawing))
       throw Error("MISSING");
     return change(
@@ -1690,7 +1738,14 @@ export function crewWrite(key: string, input: unknown) {
         projectId: p.id,
         version,
         kind: "technical",
-        data: { ...r, engineer: a.profile.id, name: a.profile.name, date: day },
+        upload,
+        data: {
+          ...r,
+          release: release ? { ...release, demo: a.profile.demo } : undefined,
+          engineer: a.profile.id,
+          name: a.profile.name,
+          date: day,
+        },
       },
       undefined,
       true,

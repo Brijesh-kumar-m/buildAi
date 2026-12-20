@@ -24,6 +24,7 @@ import {
 import { type Project, of, line, today, rupees as rs } from "../domain/model";
 import { themes, takeoff, roomKey, designValue } from "../domain/scope";
 import { Facade, Interior } from "./Facades";
+import { ReleaseStatus } from "./SiteReview";
 export default function Design({
   letter,
   p,
@@ -181,6 +182,19 @@ export default function Design({
   );
   return (
     <div className="delivery">
+      <ReleaseStatus
+        p={p}
+        hi={hi}
+        revision={
+          same &&
+          same.finish === finish &&
+          JSON.stringify(same.rooms) === JSON.stringify(rooms) &&
+          JSON.stringify(same.prices) === JSON.stringify(prices) &&
+          same.name === name
+            ? same.id
+            : undefined
+        }
+      />
       <div className="buildHead">
         <div>
           <h1>{l("Design & cost", "डिज़ाइन व लागत")}</h1>
