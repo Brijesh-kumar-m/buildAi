@@ -403,7 +403,7 @@ export default function App() {
     try {
       const r = await api("change", { ...change, version: state.version });
       S(r.state);
-      open(null);
+      if(change.action!=="assistantBatch"&&!(change.action==="saveSet"&&modal?.type==="ask")) open(null);
       if (to) go(to, r.id);
       T(l("Saved", "सेव हो गया"));
       clearTimeout(timer.current);

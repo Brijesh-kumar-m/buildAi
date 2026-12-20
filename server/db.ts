@@ -35,6 +35,7 @@ import {
   type Project,
   type FileRef,
 } from "../domain/model";
+import { proposals } from "../domain/office";
 import { fingerprint, learn } from "../domain/choices";
 import { prayerConflict } from "../domain/plan";
 import { buildingSchema, geometry, review } from "../domain/plan";
@@ -968,7 +969,13 @@ function change(
       return row.id;
     }
     let key = p.id;
-    if (action === "voiceBatch") {
+    if(action==="assistantBatch"){
+      if(crew||a.profile.role!=="contractor") throw Error("AUTH");
+      const q=z.object({text:z.string().min(1).max(500),day:z.string(),consent:z.array(z.string()).min(1).max(8)}).parse(data);
+      const proposed=proposals(p,q.text);
+      if(q.day!==today()||!proposed.length||encode(q.consent)!==encode(proposed.map(x=>x.label)))throw Error("CONFLICT");
+      for(const row of proposed)key=save(row.kind,{...row.value,date:q.day,notes:"Contractor confirmed · BuildAI"});
+    } else if (action === "voiceBatch") {
       const entries = z
         .array(
           z.discriminatedUnion("kind", [

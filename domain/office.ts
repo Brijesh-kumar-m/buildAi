@@ -1,6 +1,6 @@
 import { of, round, today, type Project } from "./model";
 import { supplierBills } from "./accounts";
-import { markSpeech, moneySpeech } from "./voice";
+import { markSpeech, moneySpeech, stockSpeech } from "./voice";
 
 export function commands(p: Project, text: string) {
   const parts = text
@@ -42,6 +42,39 @@ export function commands(p: Project, text: string) {
     }
   }
   return rows;
+}
+// Generate proposals only. Recompute on the server before the contractor's write.
+export function proposals(p:Project,text:string){
+ const lines=text.trim().split(/\s*(?:और|फिर|;|।|\band\b|\bthen\b)\s*/i);
+ if(p.archived||lines.length>8||lines.some(x=>!x||/[?？]|मत |नहीं करना|रद्द|cancel|delete|remove|refund|not now/i.test(x)))return [];
+ const out:{label:string;kind:"task"|"log"|"movement"|"attendance"|"payment"|"expense";value:Record<string,unknown>}[]=[];
+ for(const line of lines){
+   const task=line.match(/^(काम|टास्क|task|डायरी|नोट|note|diary)\s*[-:]?\s+(.{2,90})$/i);
+   if(task){
+     const name=task[2].trim(),job=/काम|टास्क|task/i.test(task[1]);
+     if(!name)return [];
+     out.push({kind:job?"task":"log",label:(job?"काम · ":"डायरी · ")+name,
+       value:job?{name,stage:"Site",status:"Pending",due:""}:{name,section:"Diary",status:"Recorded",topic:"work",due:""}});
+     continue;
+   }
+   if(/^(माल|स्टॉक|stock)\s/i.test(line)){
+     const item=stockSpeech(line,of(p,"material"));
+     if(!item||!["Receipt","Consumption","Return"].includes(item.type))return [];
+     const {material,type,quantity,clientOwned}=item;
+     out.push({kind:"movement",label:material.name+" · "+quantity+" "+material.unit+" · "+({Receipt:"आया",Consumption:"लगा",Return:"वापस"} as Record<string,string>)[type]+(clientOwned?" · ग्राहक":""),value:{materialId:material.id,type,quantity,clientOwned}});
+     continue;
+   }
+   if(/कितन|कब|बचा|how |when |show |बताओ|बाकी|बिल|invoice|upi|bank|बैंक|कल|tomorrow|yesterday/i.test(line))return [];
+   const entry=commands(p,line)[0];
+   if(!entry)return [];
+   if(entry.status){
+    if(out.some(x=>x.kind==="attendance"&&x.value.workerId===entry.workerId))return [];
+    out.push({kind:"attendance",label:entry.label+" · "+entry.status,value:{workerId:entry.workerId,status:entry.status}});
+   }else{
+    out.push({kind:entry.kind==="payment"?"payment":"expense",label:entry.label+" · ₹"+entry.amount,value:{amount:entry.amount,method:"Cash",category:"Other"}});
+   }
+ }
+ return out;
 }
 export function productivity(p: Project) {
   const workers = of(p, "worker").filter((x) => !x.work);

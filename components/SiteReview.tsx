@@ -56,7 +56,7 @@ export function ReviewSheet({m,p,hi}:Props){
  const l=(e:string,h:string)=>hi?h:e;
  const match=p.rows.find(x=>(x.kind==="plan"||x.kind==="design")&&fingerprint(x.model)===fingerprint(m));
  const z=totalHeight(m);
- return <><article><h2>{p.name} · {match?.name??l("Draft","कच्चा नक्शा")}</h2>
+ return <><article><h2>{p.name} · {match&&(match.kind==="plan"||match.kind==="design")?match.name:l("Draft","कच्चा नक्शा")}</h2>
  <Checks m={m} hi={hi} p={p} revision={match?.id}/>
  <h3>{l("Levels from ground · ft","ज़मीन से ऊँचाई · फुट")}</h3>
  <svg viewBox="0 0 400 148" style={{width:"100%",maxHeight:"56mm"}}>{[0,...m.floors.map((_,i)=>baseAt(m,i)),baseAt(m,m.floors.length),z].map((n,i)=>{const y=138-n/z*128;return <g key={i}><path d={"M100 "+y+"h170"} stroke="#394958"/><text x={i%2?12:280} y={y+3} fontSize={9}>{i===0?l("Ground","ज़मीन"):i===m.floors.length+2?l("Top","मुंडेर"):i===m.floors.length+1?l("Roof","छत"):"L"+(i-1)} · {n}</text></g>})}</svg>

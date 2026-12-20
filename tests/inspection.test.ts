@@ -1,3 +1,4 @@
+import {proposals} from "../domain/office";
 import {test} from "node:test";
 import {strict as assert} from "node:assert";
 import {examples} from "../server/demo";
@@ -8,6 +9,13 @@ import {baseAt,totalHeight,wallParts} from "../domain/walls";
 import {stairPose} from "../domain/stair";
 import {importSite} from "../domain/parcel";
 import {takeoff} from "../domain/scope";
+test("Assistant is all or nothing and rejects unrecognised actions",()=>{
+ const p=examples().projects[0];
+ assert.deepEqual(proposals(p,"500 खर्च और 2000 मिले और काम छत की जाँच और डायरी ईंटें आईं").map(x=>x.kind),["expense","payment","task","log"]);
+ assert.deepEqual(proposals(p,"500 खर्च और कुछ और"),[]);
+ assert.deepEqual(proposals(p,"500 खर्च हुए?"),[]);
+ assert.deepEqual(proposals(p,"500 खर्च और 2000 बाकी"),[]);
+});
 const seed=candidates(fromProject(examples().projects[0]))[0];
 const site=draftSite(seed);
 site.heights=[11,12];site.plinth=2;site.parapet=3;site.steps=20;

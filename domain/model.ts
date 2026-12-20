@@ -569,6 +569,7 @@ export const requestSchema = z.object({
     "attendance",
     "priceDesign",
     "receiveOrder",
+    "assistantBatch",
     "voiceBatch",
     "storeMove",
     "transfer",
