@@ -1009,6 +1009,10 @@
     gap: 8px;
   }
   .planShortcuts button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px;
     flex: 1;
     min-height: 40px;
     border: 1px solid #bddbd1;
@@ -1026,5 +1030,7 @@
   .drawingCard > .canvasFoot { order: -2; }
   .studioScreen .planSummary { padding: 10px; }
   .studioScreen .optionBand { padding: 8px; }
+  .studioScreen .optionBand button { flex-direction: row; flex-wrap: wrap; }
+  .studioScreen .briefDetails strong { text-wrap: balance; }
   .studioScreen .canvasBar { padding: 8px; }
 }

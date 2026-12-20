@@ -9,6 +9,7 @@ create table if not exists buildai_private.current_book (
  changed_at timestamptz not null default now(),
  check ((revision=0 and body is null) or (revision>0 and body is not null))
 );
+alter table buildai_private.current_book add column if not exists tag uuid not null default gen_random_uuid();
 insert into buildai_private.current_book(singleton) values(true) on conflict do nothing;
 create table if not exists buildai_private.documents (
  id uuid primary key, body bytea not null, created_at timestamptz not null default now()
@@ -26,11 +27,11 @@ grant select,update on buildai_private.current_book to service_role;
 grant select,insert on buildai_private.documents to service_role;
 grant select,insert,delete on buildai_private.daily to service_role;
 
-create or replace function public.buildai_read(day_to_read date default null)
+create or replace function public.buildai_read(day_to_read date default null, cached uuid default null)
 returns jsonb language sql stable security invoker set search_path = '' as $$
- select jsonb_build_object('revision',revision,'body',encode(body,'base64')) from (
-  select revision,body from buildai_private.current_book where day_to_read is null
-  union all select revision,body from buildai_private.daily where day=day_to_read
+ select jsonb_build_object('revision',revision,'tag',tag,'body',case when tag=cached then null else encode(body,'base64') end) from (
+  select revision,body,tag from buildai_private.current_book where day_to_read is null
+  union all select revision,body,null::uuid from buildai_private.daily where day=day_to_read
  ) as chosen;
 $$;
 create or replace function public.buildai_file(document_id uuid)
@@ -51,10 +52,10 @@ begin
  delete from buildai_private.daily where day < stamp-6;
  insert into buildai_private.documents(id,body)
  select key::uuid,decode(value,'base64') from jsonb_each_text(additions);
- update buildai_private.current_book set revision=revision+1,body=decode(payload,'base64'),changed_at=now() where singleton;
+ update buildai_private.current_book set revision=revision+1,tag=gen_random_uuid(),body=decode(payload,'base64'),changed_at=now() where singleton;
  return true;
 end; $$;
-revoke all on function public.buildai_read(date),public.buildai_file(uuid),public.buildai_save(bigint,text,jsonb) from public,anon,authenticated;
-grant execute on function public.buildai_read(date),public.buildai_file(uuid),public.buildai_save(bigint,text,jsonb) to service_role;
+revoke all on function public.buildai_read(date,uuid),public.buildai_file(uuid),public.buildai_save(bigint,text,jsonb) from public,anon,authenticated;
+grant execute on function public.buildai_read(date,uuid),public.buildai_file(uuid),public.buildai_save(bigint,text,jsonb) to service_role;
 notify pgrst,'reload schema';
 commit;

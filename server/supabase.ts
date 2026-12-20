@@ -53,9 +53,16 @@ export async function cloudFile(id: string) {
 const changes = (db?: DatabaseSync) =>
   Number(db?.prepare("select total_changes() as n").get()?.n ?? 0);
 
+// Revalidate every request, including logouts and permission revocations.
+// Postgres can omit unchanged bytes. A failed read never uses stale data.
+let memo: { tag: string; revision: number; body: string } | undefined;
+
 export async function withBook<T extends Response>(action: () => Promise<T>) {
   if (!cloud) return action();
-  const book = await rpc("read", { day_to_read: null });
+  const prev = memo;
+  const book = await rpc("read", { day_to_read: null, cached: prev?.tag ?? null });
+  if (prev && book?.tag === prev.tag && book.revision === prev.revision && book.body === null)
+    book.body = prev.body;
   if (
     !Number.isSafeInteger(book?.revision) ||
     book.revision < 0 ||
@@ -73,6 +80,8 @@ export async function withBook<T extends Response>(action: () => Promise<T>) {
       });
       if (bytes.subarray(0, 16).toString() !== "SQLite format 3\0")
         throw Error("CLOUD");
+      if (typeof book.tag === "string" && book.body.length < 4 * 1024 * 1024)
+        memo = { tag: book.tag, revision: book.revision, body: book.body };
       writeFileSync(work.path, bytes, { mode: 0o600, flag: "wx" });
     }
     const response = await scope.run(work, action);

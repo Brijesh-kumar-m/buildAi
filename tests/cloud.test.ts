@@ -34,7 +34,10 @@ test("Supabase mode persists across cold requests, rejects stale writes, offline
     const body = JSON.parse(String(init?.body));
     assert.equal(new Headers(init?.headers).get("apikey"), "sb_secret_test");
     assert.equal(init?.cache, "no-store");
-    if (String(url).endsWith("_read")) return Response.json(book);
+    if (String(url).endsWith("_read")) {
+      const tag = "book" + book.revision;
+      return Response.json({ ...book, tag, body: body.cached === tag ? null : book.body });
+    }
     if (String(url).endsWith("_file"))
       return Response.json(files[body.document_id]);
     assert.ok(String(url).endsWith("_save"));
