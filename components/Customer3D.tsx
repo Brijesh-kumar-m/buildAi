@@ -1,3 +1,4 @@
+import {RouteTour} from "./RouteTour";
 import { StairTour } from "./StairTour";
 import type { createScene } from "./ModelScene";
 import { useEffect, useRef, useState } from "react";
@@ -113,6 +114,7 @@ export default function Client3D({
           }}
         />
       )}
+      {ready&&<RouteTour key={"walk-"+f+roomId+drawingKey} scene={scene} m={d.model} f={f} hi={hi} inside={!!roomId} enter={()=>{const r=d.model.floors[f].find(r=>r.type==="Living"||r.type==="Lounge")??d.model.floors[f][0];show(false);separate(false);land({floor:f,id:r.id})}}/>}
       {roomId && (
         <div className="crewButtons">
           <button className="btn" onClick={() => scene.current?.walk(1)}>

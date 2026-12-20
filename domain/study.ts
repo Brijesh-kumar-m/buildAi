@@ -42,7 +42,7 @@ export function study(p: Project, m: Building, learning?: Learning) {
     review(m).length * 10;
   return { score, items, cost, gap, lit, air, total };
 }
-export function canWalk(m: Building, f: number, x: number, z: number) {
+export function canWalk(m: Building, f: number, x: number, z: number, walls=wallParts(m,f)) {
   return (
     m.floors[f].some((r) => {
       if (x < r.x || x > r.x + r.w || z < r.y || z > r.y + r.h) return false;
@@ -50,7 +50,7 @@ export function canWalk(m: Building, f: number, x: number, z: number) {
       const frame = stairFrame(r);
       return z >= frame.z + frame.d + 0.12;
     }) &&
-    !wallParts(m, f).some((w) => {
+    !walls.some((w) => {
       if (w.kind === "door" && !w.outside) return false;
       const a = Math.abs(w.x - x),
         b = Math.abs(w.z - z);

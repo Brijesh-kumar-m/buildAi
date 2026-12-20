@@ -135,7 +135,7 @@ export function createScene(
   let frame = 0,
     closed = false;
   const draw = () => {
-    if (frame || closed) return;
+    if (frame || closed || renderer.xr.isPresenting) return;
     frame = requestAnimationFrame(() => {
       frame = 0;
       renderer.render(scene, inside ? eye : cam);
@@ -568,7 +568,47 @@ export function createScene(
       },
     };
   }
+  function follow(x:number,z:number,yaw:number){
+    if(!inside||!options||travelling||closed||renderer.xr.isPresenting||!canWalk(model,options.floor,x,z))return false;
+    eye.position.set(x,4.65,z);
+    eye.rotation.set(-.12,yaw,0,"YXZ");
+    ceilingLight.position.set(x,6.7,z);
+    draw();return true;
+  }
+  let session:XRSession|undefined;
+  async function immerse(ar:boolean){
+    if(!navigator.xr||closed||travelling||!group||session||(!inside&&!ar))throw Error("XR");
+    const active=await navigator.xr.requestSession(ar?"immersive-ar":"immersive-vr",{requiredFeatures:ar?[]:["local-floor"]});
+    if(closed||!group){await active.end();return}
+    session=active;
+    const room=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.01,300);
+    const copy=group.clone();
+    const scale=ar ? .3048/50 : .3048;
+    copy.scale.setScalar(scale);
+    if(ar)copy.position.set(-W*scale/2,-.27,-.65-D*scale/2);
+    else{
+      copy.rotation.y=-eye.rotation.y;
+      copy.position.set(-eye.position.x*scale,0,-eye.position.z*scale).applyAxisAngle(new T.Vector3(0,1,0),copy.rotation.y);
+    }
+    room.add(copy,new T.HemisphereLight(0xfff9f2,0xe1d6c6,2.4));
+    const key=new T.DirectionalLight(0xfff4dd,1.8);
+    key.position.set(-2,5,3);
+    room.add(key);
+    if(!ar)room.background=new T.Color(0xcddfea);
+    active.addEventListener("end",()=>{
+      session=undefined;renderer.setAnimationLoop(null);renderer.xr.enabled=false;
+      copy.children.forEach(child=>(child as T.InstancedMesh).dispose());
+      if(!closed){resize();draw()}
+    },{once:true});
+    try{
+      renderer.xr.enabled=true;
+      renderer.xr.setReferenceSpaceType(ar?"local":"local-floor");
+      await renderer.xr.setSession(active);
+      renderer.setAnimationLoop(()=>{if(!closed)renderer.render(room,camera)});
+    }catch(e){await active.end();throw e}
+  }
   function dispose() {
+    renderer.setAnimationLoop(null);void session?.end().catch(()=>{});
     travelling = false;
     cancelAnimationFrame(flightFrame);
     window.removeEventListener("keydown", keyWalk);
@@ -591,7 +631,7 @@ export function createScene(
     renderer.dispose();
   }
   return {
-    climb,
+    climb, follow, immerse,canvas,
     walk,
     update,
     light,

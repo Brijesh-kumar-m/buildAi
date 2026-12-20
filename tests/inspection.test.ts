@@ -1,4 +1,9 @@
 import {proposals} from "../domain/office";
+import {clearPath,trace} from "../domain/path";
+import {mkdtempSync} from "node:fs";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {today} from "../domain/model";
 import {test} from "node:test";
 import {strict as assert} from "node:assert";
 import {examples} from "../server/demo";
@@ -54,4 +59,26 @@ test("DXF SITE lightweight polyline is closed and straight",()=>{
  assert.equal(importSite(source).depth,50);
  assert.throws(()=>importSite(source.replace("70\n1","70\n0")));
  assert.throws(()=>importSite(source.replace("70\n1","70\n1\n42\n1")));
+});
+test("A custom walk crosses open floor but stops at the outside wall",()=>{
+ const r=m.floors[0].find(x=>x.type==="Living")!;
+ const a={x:r.x+1,y:r.y+1},b={x:r.x+2,y:r.y+1};
+ assert.ok(clearPath(m,0,a,b));
+ assert.equal(clearPath(m,0,a,{x:a.x,y:60}),false);
+ assert.equal(trace([a,b],.5)?.x,a.x+.5);
+ assert.equal(trace([a,b,{x:b.x,y:b.y+1}],2)?.z,b.y+1);
+});
+test("Contractor confirmation is exact, site scoped and versioned",async()=>{
+ process.env.BUILDAI_DATA=mkdtempSync(join(tmpdir(),"bai-assist-"));
+ const {auth,mutate,snapshot}=await import("../server/db");
+ const session=auth("register",{name:"Builder",org:"Workshop",email:"workshop@example.test",password:"workshop-example-51"}).session;
+ const projectId=mutate(session,{version:0,action:"project",data:{name:"Site",width:30,length:50},client:{name:"Sunil"}});
+ const p=snapshot(session).projects[0],text="500 खर्च और काम छत की जाँच और डायरी ईंटें आईं";
+ const consent=proposals(p,text).map(x=>x.label);
+ const input={version:1,action:"assistantBatch",projectId,data:{text,day:today(),consent}};
+ assert.throws(()=>mutate(session,{...input,data:{...input.data,consent:consent.slice(1)}}),/CONFLICT/);
+ assert.equal(snapshot(session).projects[0].rows.length,p.rows.length);
+ mutate(session,input);
+ assert.equal(snapshot(session).projects[0].rows.length,p.rows.length+3);
+ assert.throws(()=>mutate(session,input),/CONFLICT/);
 });

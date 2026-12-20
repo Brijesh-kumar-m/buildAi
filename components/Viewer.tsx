@@ -42,6 +42,7 @@ import {
 } from "../domain/plan";
 import { createScene, type View } from "./ModelScene";
 import { type Hit, type Part, finishes } from "./ModelParts";
+import {RouteTour} from "./RouteTour";
 import { riseAt } from "../domain/walls";
 type Props = {
   approval?: React.ReactNode;
@@ -464,6 +465,7 @@ function renderImage(pixels:number) {try{
               </div>
             )}
           </div>
+          {ready&&!failed&&<RouteTour key={"walk-"+floor+attempt+roomId} scene={scene} m={model} f={floor} hi={hi} inside={!!current} enter={()=>{const r=tour.find(r=>r.type==="Living"||r.type==="Lounge")??tour[0];if(r){choose(floor);enter(r.id)}}}/>}
           {ready&&!failed&&<div className="crewButtons"><button className="btn" onClick={()=>renderImage(3840)}>{l("Detailed PNG · 3840 px","बड़ी तस्वीर · 3840 px")}</button></div>}
           {ready && !failed && (
             <StairTour
