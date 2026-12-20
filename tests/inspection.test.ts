@@ -8,7 +8,7 @@ import {test} from "node:test";
 import {strict as assert} from "node:assert";
 import {examples} from "../server/demo";
 import {fromProject,buildingSchema,review} from "../domain/plan";
-import {draftSite,inspect} from "../domain/inspection";
+import {draftSite,edgeClearances,inspect} from "../domain/inspection";
 import {candidates} from "../domain/layout";
 import {baseAt,totalHeight,wallParts} from "../domain/walls";
 import {stairPose} from "../domain/stair";
@@ -81,4 +81,16 @@ test("Contractor confirmation is exact, site scoped and versioned",async()=>{
  mutate(session,input);
  assert.equal(snapshot(session).projects[0].rows.length,p.rows.length+3);
  assert.throws(()=>mutate(session,input),/CONFLICT/);
+});
+
+test("Perpendicular clearance to sloping boundaries uses enclosed room outlines",()=>{
+ const x=structuredClone(m);
+ x.brief.boundary=[{x:5,y:0},{x:30,y:0},{x:30,y:50},{x:0,y:50}];
+ x.floors=x.floors.map((rs,i)=>[{...rs[0],id:"one"+i,type:"Bedroom",x:10,y:10,w:10,h:10}]);
+ const a=edgeClearances(x);
+ assert.equal(a.length,4);
+ assert.equal(a[0].nearest,10);
+ assert.equal(a[1].nearest,10);
+ assert.equal(a[2].nearest,30);
+ assert.equal(a[3].nearest,Math.floor(60/Math.sqrt(101)*100)/100);
 });

@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {buildingSchema,fmt,openings,roomName,type Building} from "../domain/plan";
 import {baseAt,riseAt,totalHeight} from "../domain/walls";
-import {draftSite,inspect,keys,limits,upper,type Site} from "../domain/inspection";
+import {draftSite,edgeClearances,inspect,keys,limits,upper,type Site} from "../domain/inspection";
 import {of,type Project} from "../domain/model";
 import {fingerprint} from "../domain/choices";
 type Props={m:Building;p:Project;hi:boolean;revision?:string};
@@ -17,6 +17,9 @@ function Checks({m,hi,p,revision}:Props){
  <div style={{overflowX:"auto"}}><table style={{width:"100%",fontSize:13,textAlign:"left"}}><thead><tr><th>{l("Check","जाँच")}</th><th>{l("Plan","नक्शा")}</th><th>{l("Limit","सीमा")}</th><th>{l("Result","नतीजा")}</th></tr></thead>
  <tbody>{a.checks.map(({k,value,limit,ok})=><tr key={k}><td>{limits[k][hi?0:1]} {limits[k][2]}</td><td>{value===undefined?"—":Math.round(value*1000)/1000}</td><td>{limit===undefined?"—":(upper(k)?"≤ ":"≥ ")+limit}</td><td style={{color:ok===false?"#9b341e":ok?"#14634e":"#805207"}}>{ok===null?l("Pending","बाकी"):ok?l("Matches","मेल"):l("Revise","बदलें")}</td></tr>)}</tbody></table></div>
  {(m.brief.boundary||m.brief.taper)?<b>{l("Check each angled boundary on site. Setbacks left pending.","टेढ़े प्लॉट की हर सीमा पर दूरी अलग से नापें। ये जाँचें बाकी हैं।")}</b>:null}
+ {(m.brief.boundary||m.brief.taper)?<details><summary>{l("Plot side · length / nearest room (ft)","प्लॉट का किनारा · लंबाई / सबसे नज़दीकी कमरा (फुट)")}</summary>
+ <div className="fields">{edgeClearances(m).map(v=><span key={v.edge}>{v.edge} · {v.length} / {v.nearest} ft</span>)}</div>
+ <small>{l("Shortest plan distance to enclosed room outlines on any level. Excludes projections and wall thickness.","किसी भी मंज़िल के बंद कमरे की रेखा तक सबसे छोटी दूरी। इसमें दीवार की मोटाई और बाहर निकले छज्जे शामिल नहीं हैं।")}</small></details>:null}
  <span>{l("Drawing issues","नक्शे की कमियाँ")} · {a.issues.length+Number(!!a.invalid)} · {l("Unassigned floor area","बची जगह")} {a.gaps.join(" / ")} ft²</span>
  <b>{l("Engineer","इंजीनियर")} · {latest?latest.name+" · "+latest.date+" · "+(latest.decision==="Approved"?l("Reviewed and approved","मंज़ूर"):l("Changes requested","बदलाव चाहिए")):l("This version needs review","इस नक्शे की जाँच बाकी है")}</b>
  <small>{l("For review only. Get signed structural, service and site drawings and required permits before work.","यह जाँच की प्रति है। निर्माण से पहले ढाँचे, बिजली, पाइप और साइट की हस्ताक्षरित ड्रॉइंग और ज़रूरी मंज़ूरी लें।")}</small>
@@ -58,6 +61,7 @@ export function ReviewSheet({m,p,hi}:Props){
  const z=totalHeight(m);
  return <><article><h2>{p.name} · {match&&(match.kind==="plan"||match.kind==="design")?match.name:l("Draft","कच्चा नक्शा")}</h2>
  <Checks m={m} hi={hi} p={p} revision={match?.id}/>
+ {(m.brief.boundary||m.brief.taper)?<p>{l("Edge / nearest enclosed room (ft)","किनारा / बंद कमरे तक दूरी (फुट)")} · {edgeClearances(m).map(v=>v.edge+" / "+v.nearest).join(" · ")}</p>:null}
  <h3>{l("Levels from ground · ft","ज़मीन से ऊँचाई · फुट")}</h3>
  <svg viewBox="0 0 400 148" style={{width:"100%",maxHeight:"56mm"}}>{[0,...m.floors.map((_,i)=>baseAt(m,i)),baseAt(m,m.floors.length),z].map((n,i)=>{const y=138-n/z*128;return <g key={i}><path d={"M100 "+y+"h170"} stroke="#394958"/><text x={i%2?12:280} y={y+3} fontSize={9}>{i===0?l("Ground","ज़मीन"):i===m.floors.length+2?l("Top","मुंडेर"):i===m.floors.length+1?l("Roof","छत"):"L"+(i-1)} · {n}</text></g>})}</svg>
  </article>
