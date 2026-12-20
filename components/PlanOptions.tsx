@@ -15,7 +15,7 @@ import { study } from "../domain/study";
 import { rupees } from "../domain/model";
 import { classic } from "../domain/layout";
 import { of, type Project } from "../domain/model";
-import PlanDrawing from "./PlanDrawing";
+import PlanDrawing, { FloorPicker } from "./PlanDrawing";
 import { useApp } from "./ui";
 import CustomerAccess from "./CustomerAccess";
 
@@ -46,6 +46,9 @@ export function PlanOptions({
     key: string;
     plans: ReturnType<typeof optimise>[];
   }>();
+  const [level, viewLevel] = useState(0);
+  const levels = Math.max(1, ...options.map((x) => x.model.floors.length));
+  const floor = level < levels ? level : 0;
   const [thinking, wait] = useState(false);
   const [focus, set] = useState<Focus>("balanced");
   const metrics = useMemo(
@@ -170,6 +173,9 @@ export function PlanOptions({
           )}
         </div>
       )}
+      {levels > 1 && (
+        <FloorPicker count={levels} active={floor} pick={viewLevel} hi={hi} />
+      )}
       <div className="choiceTiles">
         {options.map(({ model: m, name, id, status }, i) => {
           const x = metrics[i],
@@ -201,7 +207,22 @@ export function PlanOptions({
                 )}
               </span>
               <div className="planThumb">
-                <PlanDrawing model={m} floor={0} hi={hi} miniature />
+                {m.floors[floor] ? (
+                  <PlanDrawing
+                    key={floor}
+                    model={m}
+                    floor={floor}
+                    hi={hi}
+                    miniature
+                  />
+                ) : (
+                  <small>
+                    {l(
+                      "This option has no such floor",
+                      "इस विकल्प में यह मंज़िल नहीं है",
+                    )}
+                  </small>
+                )}
               </div>
               <strong>{name}</strong>
               <small>

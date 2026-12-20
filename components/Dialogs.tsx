@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import {
   Archive,
@@ -242,7 +243,7 @@ function Chat() {
           {draft&&site&&<div className="buildStack">
            <b>{site.name} · {draft.day} · {l("Not saved","अभी सेव नहीं हुआ")}</b><span>{draft.text}</span>
            {Array.from({length:count},(_,i)=>{const model=draft.plans[i];return <div key={i}>
-           {model&&<>{model.floors.map((_,f)=><details key={f} open={f===0}><summary>L{f} · {model.brief.width} × {model.brief.depth} ft</summary><PlanDrawing model={model} hi={hi} floor={f} miniature/></details>)}<PrayerNote model={model} hi={hi}/></>}
+           {model&&<>{model.floors.map((_,f)=><details key={f} open={f===0}><summary>{hi ? hindiLevel(f) : "L" + f} · {model.brief.width} × {model.brief.depth} ft</summary><PlanDrawing model={model} hi={hi} floor={f} miniature/></details>)}<PrayerNote model={model} hi={hi}/></>}
            <label><input type="checkbox" checked={confirmed.includes(i)} onChange={e=>check(e.target.checked?[...confirmed,i]:confirmed.filter(j=>j!==i))}/> {model?l("Save draft ","नक्शा सेव करें ")+"AB"[i]:entries[i].label}</label>
            </div>})}
            {(draft.version!==state.version||draft.day!==today())&&<b>{l("Records changed. Prepare again.","जानकारी बदली है। फिर से भरें।")}</b>}

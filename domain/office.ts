@@ -2,46 +2,75 @@ import { of, round, today, type Project } from "./model";
 import { supplierBills } from "./accounts";
 import { markSpeech, moneySpeech, stockSpeech } from "./voice";
 
-export function commands(p: Project, text: string) {
-  const parts = text
-    .trim()
-    .split(/\s*(?:और|फिर|;|।|\band\b|\bthen\b)\s*/i)
+function commandParts(text: string) {
+  return text
+    .split(/(?:और|फिर|;|।|\r?\n|\band\b|\bthen\b)/i)
+    .map((s) => s.trim())
     .filter(Boolean);
-  if (!parts.length || parts.length > 8) return [];
-  const rows = [];
-  for (const s of parts) {
-    const mark = markSpeech(
-      s,
-      of(p, "worker").filter((x) => !x.work && x.model === "Daily"),
-    );
-    const expense = /खर्च|expense/i.test(s),
-      receipt = /मिले|मिला|प्राप्त|received/i.test(s);
-    if (mark && !expense && !receipt && !/\d/.test(s))
-      rows.push({
-        kind: "attendance",
-        workerId: mark.worker.id,
-        status: mark.status,
-        label: mark.worker.name,
-      });
-    else {
-      const amount = moneySpeech(s);
-      if (
-        mark ||
-        expense === receipt ||
-        !amount ||
-        /कल|कल का|yesterday|tomorrow|बकाया|उधार|नहीं|बाकी|pending|refund|वापस/i.test(
-          s,
-        )
+}
+
+export function checkCommands(p: Project, text: string) {
+  const workers = of(p, "worker").filter((x) => !x.work && x.model === "Daily");
+  const seen = new Set<string>();
+  return commandParts(text).map((source) => {
+    const invalid = (error: string) => ({ source, error, entry: undefined });
+    if (
+      /कल|परसों|yesterday|tomorrow|बकाया|उधार|बाकी|pending|refund|वापस|रद्द|मत |cancel|[?？]|कितन|\bnot\b/i.test(
+        source,
       )
-        return [];
-      rows.push({
-        kind: expense ? "expense" : "payment",
+    )
+      return invalid("today");
+    if (
+      /upi|यू\s*पी\s*आई|बैंक|ऑनलाइन|चेक|bank|online|cheque|card|paytm|phonepe|gpay/i.test(
+        source,
+      )
+    )
+      return invalid("cash");
+    const mark = markSpeech(source, workers);
+    const expense = /खर्च|expense|spent/i.test(source);
+    const receipt = /मिले|मिला|प्राप्त|received/i.test(source);
+    if (mark && !expense && !receipt && !/[\d०-९]/.test(source)) {
+      if (mark.status !== "Absent" && /नही|नहीं/.test(source))
+        return invalid("details");
+      if (seen.has(mark.worker.id)) return invalid("duplicate");
+      seen.add(mark.worker.id);
+      return {
+        source,
+        error: "",
+        entry: {
+          kind: "attendance" as const,
+          workerId: mark.worker.id,
+          status: mark.status,
+          label: mark.worker.name,
+        },
+      };
+    }
+    const amount = moneySpeech(source);
+    if (
+      mark ||
+      expense === receipt ||
+      !amount ||
+      amount > 1e11 ||
+      Math.abs(Math.round(amount * 100) - amount * 100) > 0.001 ||
+      /नही|नहीं|बाकी|बार |times|minus/i.test(source)
+    )
+      return invalid("details");
+    return {
+      source,
+      error: "",
+      entry: {
+        kind: expense ? ("expense" as const) : ("payment" as const),
         amount,
         label: expense ? "नकद खर्च" : "ग्राहक से नकद मिला",
-      });
-    }
-  }
-  return rows;
+      },
+    };
+  });
+}
+
+export function commands(p: Project, text: string) {
+  const rows = checkCommands(p, text);
+  if (rows.length > 8 || rows.some((x) => !x.entry)) return [];
+  return rows.map((x) => x.entry!);
 }
 // Generate proposals only. Recompute on the server before the contractor's write.
 export function proposals(p:Project,text:string){
@@ -65,9 +94,10 @@ export function proposals(p:Project,text:string){
      continue;
    }
    if(/कितन|कब|बचा|how |when |show |बताओ|बाकी|बिल|invoice|upi|bank|बैंक|कल|tomorrow|yesterday/i.test(line))return [];
-   const entry=commands(p,line)[0];
-   if(!entry)return [];
-   if(entry.status){
+   const batch=commands(p,line);
+   if(batch.length!==1)return [];
+   const entry=batch[0];
+   if(entry.kind==="attendance"){
     if(out.some(x=>x.kind==="attendance"&&x.value.workerId===entry.workerId))return [];
     out.push({kind:"attendance",label:entry.label+" · "+entry.status,value:{workerId:entry.workerId,status:entry.status}});
    }else{

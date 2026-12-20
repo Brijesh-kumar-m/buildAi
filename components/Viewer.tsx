@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import { StairTour } from "./StairTour";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -154,7 +155,7 @@ export default function Viewer({
     return () => document.removeEventListener("keydown", close);
   }, [wide]);
   const level = (i: number) =>
-    i ? l("Floor ", "मंज़िल ") + i : l("Ground", "नीचे की मंज़िल");
+    i ? l("Floor " + i, hindiLevel(i)) : l("Ground", "नीचे की मंज़िल");
   const interiors = (f: number) =>
     floors[f].filter((r) =>
       [

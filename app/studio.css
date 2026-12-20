@@ -1034,3 +1034,21 @@
   .studioScreen .briefDetails strong { text-wrap: balance; }
   .studioScreen .canvasBar { padding: 8px; }
 }
+
+.levelInfo {
+  display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px;
+  background:#f1f8f7; color:#185a52; padding:8px 15px;
+  font-size:13px; line-height:1.5; order:-4;
+}
+.levelInfo small { width:100%; color:inherit; font-size:13px; }
+.levelInfo [role=alert] { color:#993411; font-weight:600; }
+.levelInfo .textlink { margin-left:auto; }
+.compareChoices > .floorTabs { margin-block:12px; width:fit-content; }
+.floorTabs button { min-height:38px; text-align:center; justify-content:center; }
+.floorTabs button.current { background:#145d59; color:white; }
+@media (max-width:760px) {
+  .canvasBar .floorTabs,.compareChoices > .floorTabs { width:100%; }
+  .floorTabs button { flex:1; min-width:0; padding:6px 2px; font-size:13px; }
+  .levelInfo { padding:7px 10px; gap:4px 8px; }
+  .levelInfo .textlink { min-height:36px; }
+}

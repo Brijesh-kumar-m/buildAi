@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import { useState } from "react";
 import {
   buildingSchema,
@@ -292,7 +293,7 @@ export function SiteReview({
               num(
                 l(
                   "Level " + i + " · floor to floor (ft)",
-                  (i ? "मंज़िल " + i : "नीचे") + " · फर्श से अगला तल (फुट)",
+                  hindiLevel(i) + " · फर्श से अगला तल (फुट)",
                 ),
                 h,
                 (n) =>

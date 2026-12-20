@@ -12,6 +12,7 @@ import {
   endY,
   endX,
   geometry,
+  review,
   buildingSchema,
 } from "./plan";
 
@@ -317,6 +318,51 @@ export function classic(b: Brief, variant: number) {
   }
   return best?.model;
 }
+export function sameLayout(a: Room[], b: Room[]) {
+  const shape = (rows: Room[]) =>
+    rows
+      .map(({ type, x, y, w, h }) => [type, x, y, w, h].join(":"))
+      .sort()
+      .join("|");
+  return shape(a) === shape(b);
+}
+
+// Repeated upper floors can share the wet core and stairs while the top
+// lounge opens onto a larger terrace. Only offer a fully checked variant.
+export function terraceOption(m: Building): Building | undefined {
+  const f = m.floors.length - 1;
+  const rooms = m.floors[f];
+  if (f < 2 || !sameLayout(rooms, m.floors[f - 1])) return;
+  const hall = rooms.find((r) => r.type === "Lounge");
+  if (!hall) return;
+  const open = rooms.find(
+    (r) =>
+      (r.type === "Terrace" || r.type === "Balcony") &&
+      r.y === hall.y &&
+      r.h === hall.h &&
+      (endX(r) === hall.x || endX(hall) === r.x),
+  );
+  if (!open) return;
+  const left = open.x < hall.x;
+  for (const d of [3, 2, 1.5, 1, -1.5, -2]) {
+    if (hall.w - d < Math.min(9, hall.w) || open.w + d < 4) continue;
+    const next = rooms.map((r) =>
+      r === open
+        ? { ...r, x: fmt(r.x - (left ? 0 : d)), w: fmt(r.w + d) }
+        : r === hall
+          ? { ...r, x: fmt(r.x + (left ? d : 0)), w: fmt(r.w - d) }
+          : r,
+    );
+    const model = { ...m, floors: [...m.floors.slice(0, f), next] };
+    if (
+      !geometry(model) &&
+      buildingSchema.safeParse(model).success &&
+      !review(model).length
+    )
+      return model;
+  }
+}
+
 export function candidates(input: Brief) {
   const result = briefSchema.safeParse(input);
   if (!result.success) return [];
@@ -332,9 +378,10 @@ export function candidates(input: Brief) {
   return [0, 1, 2].flatMap((v) => {
     const m = (v < 2 ? compactPlan(b, v) : undefined) ?? classic(b, v);
     if (!m || !buildingSchema.safeParse(m).success) return [];
-    const key = JSON.stringify(m.floors);
+    const model = terraceOption(m) ?? m;
+    const key = JSON.stringify(model.floors);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [m];
+    return [model];
   });
 }

@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import type { DraftLine } from "../domain/plan";
 import { outline, type Point } from "../domain/parcel";
 import { Survey, Align } from "./Survey";
@@ -82,12 +83,12 @@ import { fingerprint } from "../domain/choices";
 import { SpaceGuide, compact as isOpenPlan } from "./SpaceGuide";
 import { study } from "../domain/study";
 import { rupees as priceLabel } from "../domain/model";
-import { candidates } from "../domain/layout";
+import { candidates, sameLayout, terraceOption } from "../domain/layout";
 import { Modal, Select, useApp } from "./ui";
 import { SiteReview, ReviewSheet } from "./SiteReview";
 import { PrayerNote } from "./PrayerNote";
 import { cadFloor } from "../domain/drafting";
-import PlanDrawing from "./PlanDrawing";
+import PlanDrawing, { FloorPicker } from "./PlanDrawing";
 import { tones } from "./Furniture";
 
 import dynamic from "next/dynamic";
@@ -99,7 +100,9 @@ const Viewer = dynamic(() => import("./Viewer"), {
 type L = (en: string, hi: string) => string;
 type Revision = Row<"plan">;
 const floorName = (f: number, l: L) =>
-  f ? l("Floor " + f, "मंज़िल " + f) : l("Ground", "नीचे की मंज़िल");
+  f
+    ? l("Floor " + f, hindiLevel(f))
+    : l("Ground", "नीचे की मंज़िल");
 const flagText: Record<Issue["key"], [string, string]> = {
   width: ["Opening width does not fit", "दरवाज़े या खिड़की की चौड़ाई नहीं बैठती"],
   prayerGap: [
@@ -551,8 +554,8 @@ function Editor({
         </label>
         <small>
           {l(
-            "Type 12 by 12, or drag an orange wall handle. Adjacent rooms adjust too.",
-            "12 बाय 12 लिखें या दीवार का नारंगी बिंदु खींचें। पास के कमरों का माप भी बदलेगा।",
+            "Drag a point to change only this room. Typing a size like 12 by 12 can adjust adjoining rooms.",
+            "नारंगी बिंदु खींचने से सिर्फ़ यही कमरा बदलेगा। 12 बाय 12 जैसा माप लिखने पर पास के कमरे भी बदल सकते हैं।",
           )}
         </small>
         <details>
@@ -984,6 +987,8 @@ export default function Studio({ p }: { p: Project }) {
   const [parent, setParent] = useState<string | undefined>(start.version),
     [dirty, setDirty] = useState(start.dirty),
     [floor, F] = useState(0),
+    [mobileEditor, editMobile] = useState(false),
+    [historyLevel, historyFloor] = useState(0),
     [selected, choose] = useState(""),
     [modal, setModal] = useState<Local>(null);
   const [tool, drawTool] = useState<DraftLine["layer"] | "">(""),
@@ -1056,6 +1061,7 @@ export default function Studio({ p }: { p: Project }) {
     }
   }
   function clear() {
+    editMobile(false);
     choose("");
     drag(undefined);
     warn("");
@@ -1228,14 +1234,20 @@ export default function Studio({ p }: { p: Project }) {
       anchor(undefined);
   }
   function wall(side: Side, d: number, final: boolean) {
-    if (!model || locked) return;
+    if (!model || locked || !selectedRoom) return;
     if (!d) {
       drag(undefined);
       warn("");
       return;
     }
     const next = moveWall(model, floor, selected, side, d);
-    const err = problem(next);
+    const err =
+      geometry(next) === "OVERLAP"
+        ? l(
+            "Another room is in the way. Make space there first.",
+            "वहाँ दूसरा कमरा है। पहले उस कमरे में जगह खाली करें।",
+          )
+        : problem(next);
     drag(!final && !err ? next : undefined);
     warn(err);
     if (final && !err) commit(next);
@@ -1315,9 +1327,10 @@ export default function Studio({ p }: { p: Project }) {
     );
     show(null);
   }
-  function select(id: string) {
-    warn("");
-    choose(selected === id ? "" : id);
+  function select(id: string, open = false) {
+    clear();
+    editMobile(open);
+    choose(!open && selected === id ? "" : id);
   }
   const tip = (
     label: string,
@@ -1442,6 +1455,15 @@ export default function Studio({ p }: { p: Project }) {
       />
     );
   const currentModel = preview || model;
+  const activeRoom = currentModel?.floors[floor]?.find(
+    (r) => r.id === selected,
+  );
+  const repeated =
+    floor > 0 && model && sameLayout(rows, model.floors[floor - 1]);
+  const alternative =
+    repeated && !locked && model && floor === model.floors.length - 1
+      ? terraceOption(model)
+      : undefined;
   const activeOption = (o: Building) =>
     !!model && fingerprint(o) === fingerprint(model);
   const titles =
@@ -1536,12 +1558,7 @@ export default function Studio({ p }: { p: Project }) {
         {!model ? (
           <div className="panel noPlan">
             <DraftingCompass size={40} />
-            <h2>
-              {l(
-                "Set the buildable rectangle",
-                "घर बनाने की जगह तय करें",
-              )}
-            </h2>
+            <h2>{l("Set the buildable rectangle", "घर बनाने की जगह तय करें")}</h2>
             <p>
               {l(
                 "Check the dimensions, setbacks and number of rooms. Mark the corners for irregular sites.",
@@ -1586,20 +1603,37 @@ export default function Studio({ p }: { p: Project }) {
               </button>
             </div>
             <div className="planShortcuts">
-              <button type="button" onClick={e => {
-                const button = e.currentTarget.closest(".studioScreen")?.querySelector<HTMLButtonElement>(".labTrigger");
-                if (button?.getAttribute("aria-expanded") === "false") button.click();
-                button?.focus({preventScroll: true});
-                button?.scrollIntoView({block:"start"});
-              }}>{l("Compare plans", "दो नक्शे देखें")}</button>
-              <button type="button" onClick={e => {
-                const panel = e.currentTarget.closest(".studioScreen")?.querySelector<HTMLDetailsElement>(".survey");
-                if (panel) {
-                  panel.open = true;
-                  panel.querySelector("summary")?.focus({preventScroll: true});
-                  panel.scrollIntoView({block:"start"});
-                }
-              }}>{l("Site checks", "साइट की जाँच")}</button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  const button = e.currentTarget
+                    .closest(".studioScreen")
+                    ?.querySelector<HTMLButtonElement>(".labTrigger");
+                  if (button?.getAttribute("aria-expanded") === "false")
+                    button.click();
+                  button?.focus({ preventScroll: true });
+                  button?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {l("Compare plans", "दो नक्शे देखें")}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  const panel = e.currentTarget
+                    .closest(".studioScreen")
+                    ?.querySelector<HTMLDetailsElement>(".survey");
+                  if (panel) {
+                    panel.open = true;
+                    panel
+                      .querySelector("summary")
+                      ?.focus({ preventScroll: true });
+                    panel.scrollIntoView({ block: "start" });
+                  }
+                }}
+              >
+                {l("Site checks", "साइट की जाँच")}
+              </button>
             </div>
             <PrayerNote model={model} hi={hi} />
             <SiteReview
@@ -1699,18 +1733,12 @@ export default function Studio({ p }: { p: Project }) {
                   start={startModel}
                 />
                 <div className="canvasBar">
-                  <div className="floorTabs">
-                    {model.floors.map((_, i) => (
-                      <button
-                        key={i}
-                        aria-pressed={i === floor}
-                        className={i === floor ? "current" : ""}
-                        onClick={() => level(i)}
-                      >
-                        {floorName(i, l)}
-                      </button>
-                    ))}
-                  </div>
+                  <FloorPicker
+                    count={model.floors.length}
+                    active={floor}
+                    pick={level}
+                    hi={hi}
+                  />
                   <div className="toolstrip">
                     {tip(
                       l("Undo", "वापस करें"),
@@ -1988,6 +2016,55 @@ export default function Studio({ p }: { p: Project }) {
                     )}
                   {!selected && <small>दीवार खिसकाने के लिए पहले कमरा चुनें।</small>}
                 </details>
+                <div className="levelInfo" aria-live="polite">
+                  <strong>
+                    {floorName(floor, l)} · {floor + 1}/{model.floors.length}
+                  </strong>
+                  {activeRoom ? (
+                    <>
+                      <span>
+                        {roomName(activeRoom, hi)} · {activeRoom.w} ×{" "}
+                        {activeRoom.h} {l("ft", "फुट")}
+                      </span>
+                      {compact && !locked && (
+                        <button
+                          type="button"
+                          className="textlink"
+                          onClick={() => editMobile(true)}
+                        >
+                          {l("Edit room", "कमरा बदलें")}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <span>
+                      {area(rows)} {l("ft² inside", "वर्ग फुट अंदर")} ·{" "}
+                      {rows.filter((r) => r.type === "Bedroom").length}{" "}
+                      {l("bed", "बेडरूम")}
+                    </span>
+                  )}
+                  {warning && <small role="alert">{warning}</small>}
+                  {repeated && !selected && (
+                    <small>
+                      {l(
+                        "This layout matches the floor below.",
+                        "इसका माप नीचे वाली मंज़िल जैसा है।",
+                      )}{" "}
+                      {alternative && (
+                        <button
+                          type="button"
+                          className="textlink"
+                          onClick={() => commit(alternative, "")}
+                        >
+                          {l(
+                            "Try another terrace layout",
+                            "छत का दूसरा डिज़ाइन देखें",
+                          )}
+                        </button>
+                      )}
+                    </small>
+                  )}
+                </div>
                 <div ref={sheet} className="sheet">
                   <div
                     className="paper"
@@ -1997,6 +2074,7 @@ export default function Studio({ p }: { p: Project }) {
                     }}
                   >
                     <PlanDrawing
+                      key={floor}
                       model={currentModel!}
                       trace={!locked && tool ? trace : undefined}
                       origin={origin}
@@ -2102,7 +2180,7 @@ export default function Studio({ p }: { p: Project }) {
                             className={
                               selected === r.id ? "roomLine on" : "roomLine"
                             }
-                            onClick={() => select(r.id)}
+                            onClick={() => select(r.id, compact)}
                           >
                             <i
                               className="swatch"
@@ -2167,7 +2245,7 @@ export default function Studio({ p }: { p: Project }) {
           <ReviewSheet revision={reviewId} m={model} hi={hi} p={p} />
         </section>
       )}
-      {compact && editor && !modal && (
+      {compact && mobileEditor && editor && !modal && (
         <Modal dismiss={clear} title={l("Edit room", "कमरा बदलें")}>
           {editor}
         </Modal>
@@ -2283,7 +2361,10 @@ export default function Studio({ p }: { p: Project }) {
               <Select
                 label={l("Version", "नक्शे")}
                 value={inHistory.id}
-                onChange={setPick}
+                onChange={(id) => {
+                  setPick(id);
+                  historyFloor(0);
+                }}
                 options={versions.map((r) => [
                   r.id,
                   "v" +
@@ -2294,8 +2375,20 @@ export default function Studio({ p }: { p: Project }) {
                     (r.locked ? l("Locked", "पक्का") : l("Draft", "कच्चा नक्शा")),
                 ])}
               />
+              {inHistory.model.floors.length > 1 && (
+                <FloorPicker
+                  count={inHistory.model.floors.length}
+                  active={historyLevel % inHistory.model.floors.length}
+                  pick={historyFloor}
+                  hi={hi}
+                />
+              )}
               <div className="historyPreview">
-                <PlanDrawing model={inHistory.model} floor={0} hi={hi} />
+                <PlanDrawing
+                  model={inHistory.model}
+                  floor={historyLevel % inHistory.model.floors.length}
+                  hi={hi}
+                />
               </div>
               <strong>{summary(inHistory.model.brief)}</strong>
               <p className="hint">{inHistory.notes}</p>

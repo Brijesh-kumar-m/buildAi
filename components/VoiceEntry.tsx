@@ -5,18 +5,26 @@ type Engine = {
   lang: string;
   start: () => void;
   abort: () => void;
+  stop: () => void;
+  continuous: boolean;
   onend: () => void;
   onerror: () => void;
-  onresult: (e: { results: { transcript: string }[][] }) => void;
+  onresult: (e: {
+    results: ({ transcript: string }[] & { isFinal?: boolean })[];
+  }) => void;
 };
 export function VoiceEntry({
   hi,
   example,
   apply,
+  batch,
+  disabled,
 }: {
   hi: boolean;
   example: string;
   apply: (text: string) => boolean;
+  batch?: { active: (value: boolean) => void; more: boolean };
+  disabled?: boolean;
 }) {
   const l = (en: string, h: string) => (hi ? h : en);
   const [listening, listen] = useState(false),
@@ -29,10 +37,18 @@ export function VoiceEntry({
     r?.abort();
   }
   useEffect(() => () => stop(), []);
+  function recording(active: boolean) {
+    listen(active);
+    batch?.active(active);
+  }
   function start() {
     if (listening) {
+      if (batch && current.current?.stop) {
+        current.current.stop();
+        return;
+      }
       stop();
-      listen(false);
+      recording(false);
       return;
     }
     show("");
@@ -43,7 +59,8 @@ export function VoiceEntry({
     };
     const API = win.SpeechRecognition ?? win.webkitSpeechRecognition;
     const failed = () => {
-      listen(false);
+      current.current = null;
+      recording(false);
       say(
         l(
           "Can't hear you here. Type or use your keyboard mic.",
@@ -64,8 +81,20 @@ export function VoiceEntry({
     try {
       const r = (current.current = new API());
       r.lang = hi ? "hi-IN" : "en-IN";
+      let processed = 0;
+      if (batch) r.continuous = true;
       r.onresult = (e) => {
         if (current.current !== r) return;
+        if (batch) {
+          while (
+            processed < e.results.length &&
+            e.results[processed].isFinal !== false
+          ) {
+            const part = e.results[processed++][0]?.transcript.trim();
+            if (part) apply(part);
+          }
+          return;
+        }
         const text = e.results[0][0].transcript.trim().slice(0, 180);
         show(text);
         say(
@@ -80,13 +109,13 @@ export function VoiceEntry({
       r.onend = () => {
         if (current.current === r) {
           current.current = null;
-          listen(false);
+          recording(false);
         }
       };
       r.onerror = () => {
         if (current.current === r) failed();
       };
-      listen(true);
+      recording(true);
       r.start();
     } catch {
       failed();
@@ -95,14 +124,29 @@ export function VoiceEntry({
   return (
     <div className="voiceEntry full">
       <div>
-        <button type="button" aria-pressed={listening} onClick={start}>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-pressed={listening}
+          onClick={start}
+        >
           {listening ? <Square size={15} /> : <Mic size={17} />}
-          {listening ? l("Stop", "रोकें") : l("Speak", "बोलकर भरें")}
+          {listening
+            ? l("Stop", "रोकें")
+            : batch
+              ? batch.more
+                ? l("Add by voice", "और बोलें")
+                : l("Start speaking", "बोलना शुरू करें")
+              : l("Speak", "बोलकर भरें")}
         </button>
         <small>
           {listening
-            ? l("Listening…", "सुन रहे हैं…")
-            : l("Try “", "जैसे “") + example + "”"}
+            ? batch
+              ? l("Listening… Stop when done.", "सुन रहे हैं… पूरा होने पर रोकें दबाएँ।")
+              : l("Listening…", "सुन रहे हैं…")
+            : batch
+              ? l("Say “and” between entries.", "हर एंट्री के बीच “और” बोलें।")
+              : l("Try “", "जैसे “") + example + "”"}
         </small>
       </div>
       {message && (

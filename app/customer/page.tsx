@@ -1,4 +1,5 @@
 "use client";
+import { hindiLevel } from "../../domain/plan";
 import { RateWork } from "../../components/Portfolio";
 import { PlanOptions } from "../../components/PlanOptions";
 import { ShareCard } from "../../components/Business";
@@ -473,7 +474,7 @@ export default function Customer() {
                   {d.model.floors.map((_, i) => (
                     <option key={i} value={i}>
                       {i
-                        ? l("Floor ", "मंज़िल ") + i
+                        ? l("Floor " + i, hindiLevel(i))
                         : l("Ground floor", "नीचे की मंज़िल")}
                     </option>
                   ))}

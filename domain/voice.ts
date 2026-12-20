@@ -131,14 +131,42 @@ export function stockSpeech(
 }
 export function moneySpeech(text: string) {
   const s = clean(text);
-  if (/[-−]|नहीं|आधा|साढ़े|पौने|सवा/.test(text)) return;
-  const words = s
-    .split(" ")
-    .map((w) => (Object.hasOwn(digits, w) ? digits[w] : w));
-  const numbers = words.filter((w) => /^\d+(?:\.\d+)?\.?$/.test(w));
-  if (numbers.length !== 1) return;
-  const amount =
-    Number(numbers[0]) *
-    (/हजार|हज़ार|thousand/.test(s) ? 1000 : /लाख|lakh/.test(s) ? 100000 : 1);
+  if (/[-−]|नहीं|आधा|साढ़े|पौने|सवा|\bminus\b|माइनस/i.test(text)) return;
+  // Never merge separate amounts or malformed groupings into a larger amount.
+  for (const value of text.match(/[0-9०-९]+(?:,[0-9०-९]+)+/g) ?? []) {
+    if(!/^[0-9०-९]{1,3}(?:,[0-9०-९]{2})*,[0-9०-९]{3}$/.test(value) &&
+       !/^[0-9०-९]{1,3}(?:,[0-9०-९]{3})+$/.test(value)) return;
+  }
+  const units: Record<string, number> = {
+    सौ: 100,
+    hundred: 100,
+    हजार: 1000,
+    हज़ार: 1000,
+    thousand: 1000,
+    लाख: 100000,
+    lakh: 100000,
+  };
+  let total = 0,
+    pending: number | undefined,
+    previous = Infinity;
+  for (const w of s.replace(/\.$/, "").split(" ")) {
+    if (Object.hasOwn(units, w)) {
+      const scale = units[w];
+      if (scale >= previous || pending === 0 ||
+          (pending === undefined && (total || scale !== 100 || !/^(सौ|hundred)( |$)/.test(s)))) return;
+      total += (pending ?? 1) * scale;
+      previous = scale;
+      pending = undefined;
+      continue;
+    }
+    const token = Object.hasOwn(digits, w) ? digits[w] : w;
+    if (!/^\d+(?:\.\d+)?$/.test(token)) {
+      if (/\d|करोड़|करोड|crore|million|डेढ़|ढाई|सवा|पौने|साढ़े/.test(token)) return;
+      continue;
+    }
+    if (pending !== undefined || Number(token) >= previous) return;
+    pending = Number(token);
+  }
+  const amount = total + (pending ?? 0);
   return amount > 0 ? amount : undefined;
 }

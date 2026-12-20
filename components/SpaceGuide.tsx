@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import { useMemo } from "react";
 import { Lightbulb, ChevronDown, PackagePlus } from "lucide-react";
 import { useApp } from "./ui";
@@ -100,7 +101,7 @@ export function SpaceGuide({
       <div className="spaceBody">
         <strong>
           {l("This floor", "इस मंज़िल पर")} ·{" "}
-          {floor ? l("Floor ", "मंज़िल ") + floor : l("Ground", "नीचे की मंज़िल")}
+          {floor ? l("Floor " + floor, hindiLevel(floor)) : l("Ground", "नीचे की मंज़िल")}
         </strong>
         <table>
           <thead>

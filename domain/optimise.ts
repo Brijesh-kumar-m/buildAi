@@ -10,7 +10,7 @@ import {
   endY,
 } from "./plan";
 import { type Learning, type Focus, analyse, quality } from "./choices";
-import { moveWall } from "./edit";
+import { reflowWall } from "./edit";
 
 // Bounded neighbourhood search. Move shared internal walls, never the site
 // boundary, outdoor spaces or stairwell. Keep every room on its original floor.
@@ -62,7 +62,7 @@ export function optimise(seed: Building, focus: Focus, learning?: Learning) {
               continue;
             for (const sign of [-1, 1]) {
               if (seen.size >= 201) break outer;
-              const next = moveWall(m, f, r.id, side, sign * step);
+              const next = reflowWall(m, f, r.id, side, sign * step);
               const key = JSON.stringify(next.floors);
               if (seen.has(key)) continue;
               seen.add(key);

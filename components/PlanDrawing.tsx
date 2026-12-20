@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import { outline } from "../domain/parcel";
 import { useId, useRef, type PointerEvent } from "react";
 import { Furniture } from "./Furniture";
@@ -322,16 +323,23 @@ export default function PlanDrawing({
     x: number;
     y: number;
     unit: number;
+    pointer: number;
   } | null>(null);
   const start = (e: PointerEvent<SVGCircleElement>, side: Side) => {
     const matrix = e.currentTarget.ownerSVGElement?.getScreenCTM();
-    if (!matrix) return;
-    drag.current = { side, x: e.clientX, y: e.clientY, unit: matrix.a };
+    if (!matrix || drag.current || !e.isPrimary || e.button !== 0) return;
+    drag.current = {
+      pointer: e.pointerId,
+      side,
+      x: e.clientX,
+      y: e.clientY,
+      unit: matrix.a,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
     e.stopPropagation();
   };
   const move = (e: PointerEvent<SVGCircleElement>, commit: boolean) => {
-    if (!drag.current) return;
+    if (drag.current?.pointer !== e.pointerId) return;
     const { side, x, y, unit } = drag.current;
     const delta = (horizontal(side) ? e.clientY - y : e.clientX - x) / unit;
     if (commit) drag.current = null;
@@ -361,7 +369,13 @@ export default function PlanDrawing({
       viewBox={[-left, -top, W + left + right, H + top + bottom].join(" ")}
       fontFamily="'Inter Variable','Noto Sans Devanagari Variable',Arial,sans-serif"
       role="group"
-      aria-label={hi ? "मंज़िल का नक्शा" : "Floor layout"}
+      data-level={floor}
+      aria-label={
+        (hi ? "मंज़िल का नक्शा " : "Floor layout ") +
+        (floor + 1) +
+        "/" +
+        m.floors.length
+      }
     >
       <defs>
         <style>
@@ -659,7 +673,7 @@ export default function PlanDrawing({
                 data-side={s}
                 cx={x}
                 cy={y}
-                r={1.22 * u}
+                r={1.58 * u}
                 fill="transparent"
                 style={{
                   touchAction: "none",
@@ -668,7 +682,8 @@ export default function PlanDrawing({
                 onPointerDown={(e) => start(e, s)}
                 onPointerMove={(e) => move(e, false)}
                 onPointerUp={(e) => move(e, true)}
-                onPointerCancel={() => {
+                onLostPointerCapture={(e) => {
+                  if (drag.current?.pointer !== e.pointerId) return;
                   drag.current = null;
                   onWall(s, 0, true);
                 }}
@@ -755,5 +770,41 @@ export default function PlanDrawing({
         />
       )}
     </svg>
+  );
+}
+
+export function FloorPicker({
+  count,
+  active,
+  pick,
+  hi,
+}: {
+  count: number;
+  active: number;
+  pick: (floor: number) => void;
+  hi: boolean;
+}) {
+  return (
+    <div
+      className="floorTabs"
+      role="group"
+      aria-label={hi ? "मंज़िल चुनें" : "Choose floor"}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-pressed={i === active}
+          className={i === active ? "current" : ""}
+          onClick={() => pick(i)}
+        >
+          {hi
+            ? hindiLevel(i,true)
+            : i
+              ? "Floor " + i
+              : "Ground"}
+        </button>
+      ))}
+    </div>
   );
 }

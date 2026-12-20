@@ -1,4 +1,5 @@
 "use client";
+import { hindiLevel } from "../../domain/plan";
 import { useState, useEffect } from "react";
 import { type ReviewData, themes, roomKey } from "../../domain/scope";
 import { rupees as rs } from "../../domain/model";
@@ -89,7 +90,7 @@ export default function Review() {
               >
                 {d.model.floors.map((_, i) => (
                   <option key={i} value={i}>
-                    {i ? l("Floor ", "मंज़िल ") + i : l("Ground", "नीचे की मंज़िल")}
+                    {i ? l("Floor " + i, hindiLevel(i)) : l("Ground", "नीचे की मंज़िल")}
                   </option>
                 ))}
               </select>

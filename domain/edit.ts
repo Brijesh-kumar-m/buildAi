@@ -27,7 +27,30 @@ export function patchRoom(
 }
 const intersects = (a: number, a2: number, b: number, b2: number) =>
   Math.min(a2, b2) > Math.max(a, b);
+// A drag edits exactly one edge. The studio rejects invalid overlaps before commit.
 export function moveWall(
+  m: Building,
+  f: number,
+  id: string,
+  side: Side,
+  delta: number,
+) {
+  const r = m.floors[f]?.find((room) => room.id === id);
+  if (!r || !delta) return m;
+  switch (side) {
+    case "left":
+      return patchRoom(m, f, id, { x: fmt(r.x + delta), w: fmt(r.w - delta) });
+    case "top":
+      return patchRoom(m, f, id, { y: fmt(r.y + delta), h: fmt(r.h - delta) });
+    case "right":
+      return patchRoom(m, f, id, { w: fmt(r.w + delta) });
+    case "bottom":
+      return patchRoom(m, f, id, { h: fmt(r.h + delta) });
+  }
+}
+
+// Only used when a full partition adjustment is requested.
+export function reflowWall(
   m: Building,
   f: number,
   id: string,
@@ -90,13 +113,7 @@ export function moveWall(
     if (!a && !b) return r;
     return { ...r, [start]: fmt(r[start] + a), [size]: fmt(r[size] + b - a) };
   };
-  const affected = items.some((r) => r.type === "Stairs" && change(r) !== r);
-  return {
-    ...m,
-    floors: m.floors.map((list, i) =>
-      i === f || affected ? list.map(change) : list,
-    ),
-  };
+  return replaceFloor(m, f, items.map(change));
 }
 export function resize(
   m: Building,
@@ -118,11 +135,17 @@ export function resize(
       const wide =
         old.w === w
           ? m
-          : moveWall(m, f, id, x, fmt((x === "left" ? -1 : 1) * (w - old.w)));
+          : reflowWall(m, f, id, x, fmt((x === "left" ? -1 : 1) * (w - old.w)));
       const test =
         old.h === h
           ? wide
-          : moveWall(wide, f, id, y, fmt((y === "top" ? -1 : 1) * (h - old.h)));
+          : reflowWall(
+              wide,
+              f,
+              id,
+              y,
+              fmt((y === "top" ? -1 : 1) * (h - old.h)),
+            );
       last = test;
       if (!geometry(test) && buildingSchema.safeParse(test).success)
         return test;

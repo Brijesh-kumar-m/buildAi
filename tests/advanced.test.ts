@@ -88,6 +88,10 @@ test("Speech batches roll back, tax totals reconcile and repeated statement line
     mutate(s, { version: root().version, projectId: p().id, ...c });
   const entries = commands(p(), "500 खर्च और 2357 मिले");
   assert.equal(entries.length, 2);
+  const spoken = commands(p(),"पाँच सौ खर्च और दो हजार पाँच सौ मिले\nरमेश हाज़िर");
+  assert.deepEqual(spoken.map(x=>x.kind==="attendance"?x.status:x.amount),[500,2500,"Present"]);
+  for(const invalid of ["रमेश हाज़िर और रमेश आधी दिहाड़ी", "500 खर्च और 1500 UPI मिले","500 खर्च\n२३०० बैंक से मिले","500 खर्च और 300 नहीं मिले", "500 खर्च और -100 मिले", "500 खर्च और ".repeat(8)+"200 मिले"])
+    assert.deepEqual(commands(p(),invalid),[]);
   assert.deepEqual(commands(p(), "500 खर्च और कल 500 मिले"), []);
   const start = accounts(p()).cash;
   const cashFlow = () =>

@@ -17,7 +17,11 @@ with sync_playwright() as w:
         assert p.evaluate("document.body.scrollWidth<=innerWidth")
         return d
     d=section("overview","बोलकर कई")
-    d.locator("textarea").fill("500 खर्च और 2357 मिले")
+    d.locator("textarea").fill("पाँच सौ खर्च और 2357 मिले और 400 UPI मिले")
+    expect(d.locator(".batchLine")).to_have_count(3)
+    expect(d.get_by_text("जाँचकर सभी सेव करें")).to_be_disabled()
+    d.locator(".invalid button").click()
+    expect(d.locator(".batchLine")).to_have_count(2)
     d.get_by_text("जाँचकर सभी सेव करें").click()
     expect(d).to_contain_text("सेव हुआ",timeout=15000)
     d=section("payments","रोज़ की बही")

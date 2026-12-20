@@ -41,6 +41,11 @@ export const labels: Record<Space, string> = {
   Study: "पढ़ाई",
   Utility: "धुलाई की जगह",
 };
+// Residential counts include the ground level. Stored floor indexes start at zero.
+export const hindiLevel = (index: number, short = false) =>
+  short ? ["नीचे", "दूसरी", "तीसरी", "चौथी"][index]
+    : ["नीचे की मंज़िल", "दूसरी मंज़िल", "तीसरी मंज़िल", "चौथी मंज़िल"][index];
+
 export const directions = [
   "Unspecified",
   "North",

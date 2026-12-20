@@ -1,3 +1,4 @@
+import { hindiLevel } from "../domain/plan";
 import {
   directions,
   prayerChecks,
@@ -36,7 +37,7 @@ export function PrayerNote({ model, hi }: { model: Building; hi: boolean }) {
           >
             <strong>
               {l("Pooja room", "पूजा घर")}
-              {floor > 0 ? " · " + l("Floor ", "मंज़िल ") + floor : ""}
+              {floor > 0 ? " · " + l("Floor " + floor, hindiLevel(floor)) : ""}
               {label ? " · " + label : ""}
             </strong>
             {near && (

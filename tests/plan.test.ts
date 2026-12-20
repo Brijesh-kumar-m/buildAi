@@ -23,7 +23,7 @@ import {
 } from "../domain/plan";
 import { moveWall, resize, swap, splitRoom, patchRoom } from "../domain/edit";
 import { prayerDirection } from "../domain/vastu";
-import { candidates } from "../domain/layout";
+import { candidates, sameLayout, terraceOption } from "../domain/layout";
 process.env.BUILDAI_DATA = mkdtempSync(join(tmpdir(), "buildai-2d-"));
 const projects = examples().projects;
 const base = fromProject(projects[0]);
@@ -333,4 +333,71 @@ test("Two or more safe choices for all eight road directions, with no guess for 
       (m) => prayerDirection(base, prayerChecks(m)[0].room) === "North East",
     ),
   );
+});
+
+test("G+2 uses an independent top layout without moving stairs or wet rooms", () => {
+  for (const [width, depth, beds] of [
+    [20, 50, 2],
+    [30, 40, 2],
+    [25, 50, 3],
+  ]) {
+    const options = candidates({
+      ...sample,
+      width,
+      depth,
+      floors: 3,
+      beds,
+      baths: beds,
+      stairs: true,
+    });
+    assert.ok(options.length >= 2);
+    for (const m of options) {
+      const [ground, middle, top] = m.floors;
+      assert.ok(top.length);
+      assert.equal(sameLayout(middle, top), false);
+      assert.deepEqual(review(m), []);
+      assert.equal(geometry(m), "");
+      const repeated = {
+        ...m,
+        floors: [ground, middle, middle.map((r) => ({ ...r, id: "T" + r.id }))],
+      };
+      const alternative = terraceOption(repeated)!;
+      assert.ok(alternative);
+      assert.ok(sameLayout(repeated.floors[2], middle));
+      assert.equal(alternative.floors[1], middle);
+      for (const r of repeated.floors[2].filter(
+        (r) => r.type === "Stairs" || r.type === "Bath",
+      ))
+        assert.equal(
+          alternative.floors[2].find((x) => x.id === r.id),
+          r,
+        );
+    }
+  }
+});
+
+test("Each handle moves one edge of one room on one floor, even on a long passage", () => {
+  const m = candidates({ ...sample, floors: 3, stairs: true })[0];
+  const original = structuredClone(m);
+  const f = 2;
+  for (const r of m.floors[f])
+    for (const side of ["left", "right", "top", "bottom"] as const) {
+      const d = side === "left" || side === "top" ? 0.25 : -0.25;
+      const next = moveWall(m, f, r.id, side, d);
+      const room = next.floors[f].find((x) => x.id === r.id)!;
+      assert.equal(room.x, r.x + (side === "left" ? d : 0));
+      assert.equal(room.y, r.y + (side === "top" ? d : 0));
+      assert.equal(
+        room.w,
+        fmt(r.w - (side === "left" || side === "right" ? 0.25 : 0)),
+      );
+      assert.equal(
+        room.h,
+        fmt(r.h - (side === "top" || side === "bottom" ? 0.25 : 0)),
+      );
+      for (const [i, rows] of m.floors.entries())
+        for (const [j, old] of rows.entries())
+          if (i !== f || old !== r) assert.equal(next.floors[i][j], old);
+    }
+  assert.deepEqual(m, original);
 });

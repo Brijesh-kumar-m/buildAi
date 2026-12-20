@@ -48,13 +48,17 @@ with sync_playwright() as p:
         click("Undo")
         click("Redo")
         tab.locator(".roomLine").filter(has_text="Master").click()
+        def unselected():
+            return tab.locator('.paper .spaceHit[aria-pressed="false"]').evaluate_all("nodes=>nodes.map(x=>x.getAttribute('aria-label'))")
+        others=unselected()
         handle=tab.locator('[data-side="bottom"]')
         h=handle.bounding_box()
         tab.mouse.move(h["x"]+h["width"]/2,h["y"]+h["height"]/2)
         tab.mouse.down()
-        tab.mouse.move(h["x"]+h["width"]/2,h["y"]+h["height"]/2+6,steps=4)
+        tab.mouse.move(h["x"]+h["width"]/2,h["y"]+h["height"]/2-6,steps=4)
         tab.mouse.up()
         expect(tab.locator(".editorArea")).not_to_contain_text("12 × 12 ft")
+        assert unselected()==others
         click("Undo")
         print("Wall and room edits passed")
         click("Save plan")
@@ -104,6 +108,21 @@ with sync_playwright() as p:
         click("Checks")
         snap("checks")
         click("Close")
+        click("Requirements")
+        tab.locator("dialog .textHint input").fill("30x50 G+2 3 BHK 3 bathrooms north parking")
+        click("Fill in")
+        click("Generate layouts")
+        click("Floor 1")
+        middle=unselected()
+        click("Floor 2")
+        expect(tab.locator(".paper .floorSvg")).to_have_attribute("data-level","2")
+        expect(tab.locator(".levelInfo")).to_contain_text("3/3")
+        assert unselected()!=middle
+        tab.locator(".paper .spaceHit").first.click()
+        expect(tab.locator(".paper [data-side]")).to_have_count(4)
+        expect(tab.locator("dialog[open]")).to_have_count(0)
+        click("Floor 1")
+        assert unselected()==middle
         assert not errors,errors
         print("MOBILE AND DESKTOP PLAN FLOW PASSED")
     except:

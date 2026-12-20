@@ -1,4 +1,5 @@
 "use client";
+import { hindiLevel } from "../../domain/plan";
 import { useState, useEffect, type FormEvent } from "react";
 import { finalChecks } from "../../domain/release";
 import { riseAt } from "../../domain/walls";
@@ -226,7 +227,7 @@ export default function Team() {
                 </button>
                 {s.samplePlan?.floors.map((_, i) => (
                   <div key={i}>
-                    <b>नमूना · {i ? "मंज़िल " + i : "नीचे की मंज़िल"}</b>
+                    <b>नमूना · {hindiLevel(i)}</b>
                     <PlanDrawing model={s.samplePlan!} floor={i} hi />
                   </div>
                 ))}
@@ -254,7 +255,7 @@ export default function Team() {
                       {d.model.floors.map((_, i) => (
                         <div key={i}>
                           <b>
-                            {i ? "मंज़िल " + i : "नीचे की मंज़िल"} ·{" "}
+                            {hindiLevel(i)} ·{" "}
                             {riseAt(d.model, i)} फुट
                           </b>
                           <PlanDrawing model={d.model} floor={i} hi />

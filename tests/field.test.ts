@@ -33,6 +33,10 @@ test("Hindi and English voice drafts require unambiguous names and amounts", () 
   assert.equal(moneySpeech("पाँच हजार रुपये मिले"), 5000);
   assert.equal(moneySpeech("₹१,२०० मिले"), 1200);
   assert.equal(moneySpeech("दो बार 500"), undefined);
+  assert.equal(moneySpeech("दो लाख पाँच हजार सात सौ मिले"), 205700);
+  assert.equal(moneySpeech("माइनस 100"), undefined);
+  assert.equal(moneySpeech("2,00 खर्च"), undefined);
+  assert.equal(moneySpeech("0 सौ खर्च"), undefined);
 });
 test("Offline attendance checks worker and day, replay never overwrites a changed mark", async () => {
   const { auth, diaryAccess, submitDiary, snapshot, mutate } =
