@@ -56,10 +56,22 @@ const distance = z.number().nonnegative().max(500).multipleOf(0.01);
 const count = z.number().int().min(0).max(12);
 export const briefSchema = z
   .object({
+    site: z.object({
+      heights: z.array(distance.min(8.5).max(18)).min(1).max(4),
+      steps: z.number().int().min(12).max(32).multipleOf(2),
+      plinth: distance.max(6), parapet: distance.min(0.5).max(6),
+      surveyed: z.boolean(), roof: z.enum(["plain","tile","cool"]),
+      rules: z.object({
+        authority:z.string().trim().max(90),source:z.string().trim().max(160),date:z.string().max(10),
+        coverage:z.number().positive().max(100).optional(),far:z.number().positive().max(30).optional(),
+        height:distance.positive().optional(),front:distance.optional(),rear:distance.optional(),left:distance.optional(),right:distance.optional(),
+        road:distance.optional(),minRoad:distance.optional(),maxRise:distance.positive().optional(),minTread:distance.positive().optional()
+      })
+    }).optional(),
     boundary: z
       .array(z.object({ x: distance, y: distance }))
       .min(3)
-      .max(32)
+      .max(64)
       .optional(),
     taper: z.number().min(0).max(100).optional(),
     width: distance.min(12).max(150),
@@ -90,6 +102,8 @@ export const roomSchema = z.object({
   y: distance,
   w: distance.min(3),
   h: distance.min(3),
+  doorWidth:distance.min(2).max(8).optional(),windowWidth:distance.min(1).max(14).optional(),
+  paint:z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
   landing: z.literal(true).optional(),
   flow: z.boolean().optional(),
   door: z.number().min(0).max(1).optional(),
@@ -280,7 +294,7 @@ function join(r: Room, other: Room): Opening | undefined {
       return {
         side,
         start: fmt(lo + 0.2),
-        size: fmt(Math.min(3, hi - lo - 0.4)),
+        size: fmt(Math.min(r.doorWidth??3, hi - lo - 0.4)),
         to: other.id,
       };
     }
@@ -291,11 +305,11 @@ function join(r: Room, other: Room): Opening | undefined {
     return { side, start: fmt(s), size: span, to: other.id, open: true };
   const size = Math.min(
     span - 0.4,
-    ["Bath", "Store", "Pooja"].includes(r.type)
+    r.doorWidth ?? (["Bath", "Store", "Pooja"].includes(r.type)
       ? 2.5
       : r.type === "Passage"
         ? 3.7
-        : 3,
+        : 3),
   );
   return {
     side,
@@ -317,7 +331,7 @@ export function openings(b: Brief, rooms: Room[], floor: number) {
   if (entry) {
     seen.add(entry.id);
     if (!floor) {
-      const size = Math.min(3.5, entry.w - 0.5);
+      const size = Math.min(entry.doorWidth??3.5, entry.w - 0.5);
       result.get(entry.id)!.door = {
         side: "bottom",
         start: fmt(0.25 + (entry.w - size - 0.5) * (entry.door ?? 0.48)),
@@ -383,7 +397,7 @@ export function openings(b: Brief, rooms: Room[], floor: number) {
         : edges[0];
     if (!side) continue;
     const span = horizontal(side) ? r.w : r.h;
-    const size = Math.min(span - 0.8, r.type === "Bath" ? 2.5 : 5);
+    const size = Math.min(span - 0.8, r.windowWidth??(r.type === "Bath" ? 2.5 : 5));
     record.window = { side, size: fmt(size), start: fmt((span - size) / 2) };
   }
   return { entry, seen, result };
@@ -427,6 +441,7 @@ export type Issue = {
   floor: number;
   room?: Room;
   key:
+    | "width"
     | "prayerGap"
     | "prayerStack"
     | "path"
@@ -471,6 +486,8 @@ export function review(m: Building) {
       issues.push({ floor: f, key: "stair" });
     if (!access.entry) issues.push({ floor: f, key: "front" });
     for (const r of rooms) {
+      const op=access.result.get(r.id);
+      if((r.doorWidth && (op?.door?.size!==r.doorWidth||op.door.open||op.door.gate))||(r.windowWidth && op?.window?.size!==r.windowWidth)) issues.push({floor:f,room:r,key:"width"});
       const [w, h] = minimum[r.type];
       if (r.w < w || r.h < h) issues.push({ floor: f, room: r, key: "small" });
       if (!access.seen.has(r.id))

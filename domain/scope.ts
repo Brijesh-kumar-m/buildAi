@@ -1,5 +1,5 @@
 import { type Building, area, fmt, exterior } from "./plan";
-import { wallParts, levelHeight } from "./walls";
+import { wallParts, riseAt } from "./walls";
 import { type Row, line, sum } from "./model";
 export const themes = [
   {
@@ -38,7 +38,7 @@ export const themes = [
 ];
 export const roomKey = (f: number, id: string) => f + "_" + id;
 export function takeoff(m: Building) {
-  const parts = m.floors.flatMap((_, f) => wallParts(m, f));
+  const parts = m.floors.flatMap((_, f) => wallParts(m, f).map(w=>({...w,rise:riseAt(m,f)})));
   const inside = fmt(m.floors.reduce((a, r) => a + area(r), 0));
   const flooring = fmt(
     m.floors
@@ -55,7 +55,7 @@ export function takeoff(m: Building) {
         (w.kind === "rail"
           ? 0
           : w.length *
-            (levelHeight -
+            (w.rise -
               (w.kind === "window" ? 5.23 : w.kind === "door" ? 7.35 : 0)) *
             (w.outside ? 1 : 2)),
       0,
@@ -120,7 +120,7 @@ export function takeoff(m: Building) {
       "Painting",
       painted,
       "ft²",
-      "Σ inside faces × 10 ft − openings",
+      "Σ inside faces × floor height − openings",
       18,
     ),
     item(

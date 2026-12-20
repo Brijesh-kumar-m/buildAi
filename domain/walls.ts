@@ -13,6 +13,10 @@ import {
   sides,
 } from "./plan";
 export const levelHeight = 10;
+export const riseAt=(m:Building,f:number)=>m.brief.site?.heights[f]??levelHeight;
+export const baseAt=(m:Building,f:number)=>fmt((m.brief.site?.plinth??0)+m.floors.slice(0,f).reduce((n,_,i)=>n+riseAt(m,i),0));
+export const roofEdge=(m:Building)=>m.brief.site?.parapet??1.18;
+export const totalHeight=(m:Building)=>fmt(baseAt(m,m.floors.length)+0.42+roofEdge(m));
 export type WallPart = {
   x: number;
   z: number;

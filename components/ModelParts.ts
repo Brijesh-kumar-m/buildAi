@@ -10,7 +10,7 @@ import {
   endX,
   endY,
 } from "../domain/plan";
-import { type WallPart, wallParts, levelHeight } from "../domain/walls";
+import { type WallPart, wallParts, baseAt,riseAt,roofEdge } from "../domain/walls";
 
 export const finishes = [
   { wall: "#fff7e7", trim: "#454d51", accent: "#a76139", deck: "#d7b389" },
@@ -615,7 +615,7 @@ function walls(
   }
   const wall = (y: number, h: number) => {
     if (h <= 0) return;
-    b(0, y, L + 0.015, h, edge, scheme.wall);
+    b(0, y, L + 0.015, h, edge, part.room.paint??scheme.wall);
     if (y === 0) {
       b(0, 0, L, 0.33, edge + 0.035, "#b0a191");
       for (const j of [-1, 1])
@@ -751,20 +751,24 @@ function surface(p: Parts, f: number, r: Room, s: Scheme) {
           B(x + u, z + v, 0, step, 0.013, 0.006, line);
   }
 }
-function stair(p: Parts, r: Room, f: number, cut: boolean, last: boolean) {
+function stair(p: Parts, r: Room, f: number, cut: boolean, last: boolean,levelHeight:number,count:number) {
   const B = p.put;
   p.mark(f, r, "stairs");
-  const { landing, w, d, x, z, riser, run } = stairFrame(r);
+  const { landing, w, d, x, z, riser, run } = stairFrame(r,levelHeight,count);const half=count/2;
   B(x + w / 2, z + d + landing / 2, -0.16, w, landing, 0.16, "#d7baa0");
   const lower = last && f > 0;
-  const scale = cut ? 0.39 : 1;
+  const scale = cut ? 3.9/levelHeight : 1;
   const height = scale * levelHeight;
   const h = (i: number) =>
     i * riser * scale - (lower && !cut ? levelHeight : 0);
-  B(x + w / 2, z + 1.22, h(9) - 0.32, w, 2.46, 0.32, wood);
-  n(9, (i) => {
+  B(x + w / 2, z + 1.22, h(half) - 0.32, w, 2.46, 0.32, wood);
+  if(!cut){
+   B(x+w/2,z+0.2,h(half)+2.83,w-0.3,0.13,0.12,wood);
+   n(6,i=>B(x+0.2+i*(w-0.4)/5,z+0.2,h(half),0.06,0.06,2.84,ink));
+  }
+  n(half, (i) => {
     const forward = i + 1;
-    const reverse = i + 10;
+    const reverse = i + half+1;
     for (const j of [0, 1]) {
       const yy = h(j ? reverse : forward),
         v = z + (j ? 2.45 + (i + 0.5) * run : d - (i + 0.5) * run);
@@ -821,7 +825,7 @@ export function makeBuilding(model: Building, opts: Settings) {
   const b = box(model.brief);
   const out = opts.outside,
     cut = !out && !opts.tall;
-  const height = cut ? 3.88 : levelHeight;
+  const edge=roofEdge(model), spec=model.brief.site;
   const last = model.floors.length - 1;
   if (out) {
     B(W / 2, D / 2, -0.86, W + 0.27, D + 0.27, 0.43, "#8d938c");
@@ -848,18 +852,19 @@ export function makeBuilding(model: Building, opts: Settings) {
     });
   }
   const flight = opts.flight;
-  model.floors.forEach((rooms, f) => {
+  model.floors.forEach((rooms, f) => {const levelHeight=riseAt(model,f),height=cut?3.88:levelHeight;
     if (flight !== undefined) {
       if (f !== flight && f !== flight + 1) return;
-      p.offset = (f - flight) * levelHeight;
+      p.offset = baseAt(model,f)-baseAt(model,flight);
     } else {
       if (!out && !opts.stack && f !== opts.floor) return;
-      p.offset = out ? levelHeight * f : opts.stack ? stackGap(model) * f : 0;
+      p.offset = out ? baseAt(model,f) : opts.stack ? stackGap(model) * f : 0;
     }
     if (opts.stack && f > 0) {
       p.hit = undefined;
       B(W / 2, D / 2, -0.76, W + 0.33, D + 0.33, 0.33, "#9caba9");
     }
+    if(out && !f && spec?.plinth) B(b.x+b.w/2,b.y+b.h/2,-spec.plinth-0.12,b.w,b.h,spec.plinth,"#978c82");
     const parts = wallParts(model, f);
     if (opts.roomId && flight === undefined) {
       // Illustrative garden outside the room camera, excluded from plans and quantities.
@@ -899,7 +904,7 @@ export function makeBuilding(model: Building, opts: Settings) {
         B(cx, cz, -0.16, r.w, r.h, 0.16, s.deck);
         if (!exterior(r.type)) {
           p.mark(f, r, "roof");
-          B(cx, cz, 9.88, r.w, r.h, 0.12, "#fff8eb");
+          B(cx, cz, height-0.12, r.w, r.h, 0.12, "#fff8eb");
         }
         continue;
       }
@@ -921,13 +926,13 @@ export function makeBuilding(model: Building, opts: Settings) {
           B(
             x + w / 2,
             z + (d + landing) / 2,
-            9.85,
+            height-0.15,
             w + 0.72,
             d + landing + 0.66,
             0.14,
             "#fff6e4",
           );
-        } else if (!out || f < last || !last) stair(p, r, f, cut, f === last);
+        } else if (!out || f < last || !last) stair(p,r,f,cut,f===last,riseAt(model, f===last && f>0?f-1:f),spec?.steps??18);
       } else if (
         opts.furniture &&
         (!out ||
@@ -943,16 +948,16 @@ export function makeBuilding(model: Building, opts: Settings) {
         p.mark(f, r, "roof");
         const cx = r.x + r.w / 2,
           cz = r.y + r.h / 2;
-        B(cx, cz, 9.88, r.w, r.h, 0.12, "#fff8eb");
+        B(cx, cz, height-0.12, r.w, r.h, 0.12, "#fff8eb");
         if (r.w >= 7 && r.h >= 7) {
-          B(cx, cz, 9.59, r.w - 2.05, r.h - 2.05, 0.2, "#ffe4ae", "glow");
-          B(cx, cz, 9.49, r.w - 2.26, r.h - 2.26, 0.17, "#fff9ee");
+          B(cx, cz, height-0.41, r.w - 2.05, r.h - 2.05, 0.2, "#ffe4ae", "glow");
+          B(cx, cz, height-0.51, r.w - 2.26, r.h - 2.26, 0.17, "#fff9ee");
           for (const i of [-1, 1])
             for (const j of [-1, 1])
               B(
                 cx + i * (r.w / 2 - 2),
                 cz + j * (r.h / 2 - 2),
-                9.43,
+                height-0.57,
                 0.44,
                 0.44,
                 0.08,
@@ -961,7 +966,7 @@ export function makeBuilding(model: Building, opts: Settings) {
               );
           if (opts.furniture && r.type === "Dining")
             for (const j of [-1, 0, 1]) {
-              B(cx, cz + j * 1.72, 6.4, 0.036, 0.036, 3.1, ink);
+              B(cx, cz + j * 1.72, 6.4, 0.036, 0.036, height-6.9, ink);
               B(cx, cz + j * 1.72, 6.22, 0.83, 0.83, 0.64, wood, "pot");
               B(cx, cz + j * 1.72, 6.11, 0.58, 0.58, 0.14, "#fff2ad", "glow");
             }
@@ -1057,7 +1062,7 @@ export function makeBuilding(model: Building, opts: Settings) {
       for (const r of rooms) {
         p.mark(f, r, "roof");
         if (f === last && !exterior(r.type)) {
-          for (let k = 2; k < r.w; k += 2)
+          if(spec?.roof!=="plain")for (let k = 2; k < r.w; k += 2)
             B(
               r.x + k,
               r.y + r.h / 2,
@@ -1067,7 +1072,7 @@ export function makeBuilding(model: Building, opts: Settings) {
               0.012,
               "#a8a39e",
             );
-          for (let k = 2; k < r.h; k += 2)
+          if(spec?.roof!=="plain")for (let k = 2; k < r.h; k += 2)
             B(
               r.x + r.w / 2,
               r.y + k,
@@ -1095,7 +1100,7 @@ export function makeBuilding(model: Building, opts: Settings) {
             r.w + 0.01,
             r.h + 0.01,
             0.42,
-            "#cbc7bb",
+            spec?.roof==="cool"?"#f9faf8":spec?.roof==="tile"?"#c9845f":"#cbc7bb",
           );
         }
         if (exterior(r.type) && f === last) continue;
@@ -1134,13 +1139,13 @@ export function makeBuilding(model: Building, opts: Settings) {
             height + 0.16,
             e.alongX ? e.length + 0.08 : 0.51,
             e.alongX ? 0.51 : e.length + 0.08,
-            1.32,
+            edge+0.14,
             s.wall,
           );
           B(
             e.x,
             e.z,
-            height + 1.48,
+            height + edge + 0.3,
             e.alongX ? e.length + 0.13 : 0.65,
             e.alongX ? 0.65 : e.length + 0.13,
             0.12,

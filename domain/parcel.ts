@@ -53,7 +53,7 @@ export function validParcel(b: Plot) {
     n = p.length;
   if (
     n < 3 ||
-    n > 32 ||
+    n > 64 ||
     !Number.isFinite(plotArea(p)) ||
     plotArea(p) < 1 ||
     (b.boundary && b.taper)
@@ -167,10 +167,15 @@ export function importSite(text: string) {
   const edges: Point[][] = [];
   let entity = "",
     fields = new Map<string, string>();
+  let vertices:Point[]=[];
   function flush() {
+    if(entity==="LWPOLYLINE"&&fields.get("8")?.toUpperCase()==="SITE"){
+      if(!(Number(fields.get("70"))&1)||vertices.length<3||Number(fields.get("90"))!==vertices.length||edges.length+vertices.length>64||vertices.some(v=>!Number.isFinite(v.x)||!Number.isFinite(v.y))||fields.has("curve"))throw Error("DXF");
+      vertices.forEach((a,i)=>edges.push([a,vertices[(i+1)%vertices.length]]));
+    }
     if (entity !== "LINE" || fields.get("8")?.toUpperCase() !== "SITE") return;
     const v = ["10", "20", "11", "21"].map((k) => Number(fields.get(k)));
-    if (!v.every(Number.isFinite) || edges.length >= 32) throw Error("DXF");
+    if (!v.every(Number.isFinite) || edges.length >= 64) throw Error("DXF");
     edges.push([
       { x: v[0], y: v[1] },
       { x: v[2], y: v[3] },
@@ -180,8 +185,16 @@ export function importSite(text: string) {
     if (rows[i] === "0") {
       flush();
       entity = rows[i + 1];
-      fields = new Map();
-    } else fields.set(rows[i], rows[i + 1]);
+      fields = new Map();vertices=[];
+    } else {
+      const code=rows[i],value=rows[i+1];
+      fields.set(code,value);
+      if(entity==="LWPOLYLINE"){
+        if(code==="10")vertices.push({x:Number(value),y:NaN});
+        if(code==="20"&&vertices.length)vertices[vertices.length-1].y=Number(value);
+        if((code==="42"&&Number(value)!==0)||(code==="230"&&Number(value)!==1))fields.set("curve","1");
+      }
+    }
   }
   flush();
   const chain = edges.shift();

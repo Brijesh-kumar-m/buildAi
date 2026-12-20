@@ -100,6 +100,7 @@ type Revision = Row<"plan">;
 const floorName = (f: number, l: L) =>
   f ? l("Floor " + f, "मंज़िल " + f) : l("Ground", "नीचे की मंज़िल");
 const flagText: Record<Issue["key"], [string, string]> = {
+  width:["Opening width does not fit", "दरवाज़े या खिड़की की चौड़ाई नहीं बैठती"],
   prayerGap: [
     "Keep the bathroom at least " + prayerGap + " ft from the pooja room.",
     "बाथरूम और पूजा घर के बीच कम से कम " + prayerGap + " फुट रखें।",
@@ -432,6 +433,7 @@ function Editor({
     [type, kind] = useState(r.type),
     [size, setSize] = useState(r.w + " × " + r.h),
     [flow, setFlow] = useState(!!r.flow),
+    [doorWidth,dw]=useState(r.doorWidth?.toString()??""), [windowWidth,ww]=useState(r.windowWidth?.toString()??""),[paint,colour]=useState(r.paint),
     [door, setDoor] = useState(r.door ?? 0.55),
     [windowSide, setWindow] = useState(r.window || "auto"),
     [target, setTarget] = useState(""),
@@ -457,6 +459,7 @@ function Editor({
     const moved = x !== r.x || y !== r.y;
     const changed = patchRoom(next, f, r.id, {
       name: name.trim(),
+      paint,doorWidth:doorWidth?Number(doorWidth):undefined,windowWidth:windowWidth&&windowSide!=="off"?Number(windowWidth):undefined,
       type,
       door,
       window: windowSide,
@@ -601,6 +604,12 @@ function Editor({
               ]}
             />
           )}
+          <div className="fields">
+           {access?.door&&!access.door.open&&!access.door.gate&&<label className="field">{l("Door width (ft)","दरवाज़े की चौड़ाई (फुट)")}<input type="number" min={2} max={8} step=".01" placeholder={String(access.door.size)} value={doorWidth} onChange={e=>dw(e.target.value)}/></label>}
+           {(access?.window||windowWidth)&&<label className="field">{l("Window width (ft)","खिड़की की चौड़ाई (फुट)")}<input type="number" min={1} max={14} step=".01" placeholder={String(access?.window?.size??"")} value={windowWidth} onChange={e=>ww(e.target.value)}/></label>}
+           <label className="field">{l("Wall colour · 3D","दीवार का रंग · 3D")}<input type="color" value={paint??"#fff7e7"} onChange={e=>colour(e.target.value)}/></label>
+           {paint&&<button type="button" className="btn" onClick={()=>colour(undefined)}>{l("Default colour","पहले वाला रंग")}</button>}
+          </div>
           <div className="fields">
             <label className="field">
               {l("From left (ft)", "बाएँ से (फुट)")}

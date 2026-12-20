@@ -73,7 +73,7 @@ function Car() {
     </g>
   );
 }
-export function Furniture({ r }: { r: Room }) {
+export function Furniture({ r,steps=18 }: { r: Room;steps?:number }) {
   const { w, h, type: t } = r;
   const scale = (x: number, y: number) =>
     Math.min(1, (w - 0.7) / x, (h - 0.7) / y);
@@ -334,7 +334,7 @@ export function Furniture({ r }: { r: Room }) {
         </g>
       );
     if (t === "Stairs") {
-      const frame = stairFrame(r);
+      const frame = stairFrame(r,10,steps);
       const end = r.landing ? frame.d + 0.34 : h - 0.42;
       const start = r.landing ? 2.79 : 2.4;
       const d = r.landing ? frame.run : (h - 2.8) / 10;
@@ -347,7 +347,7 @@ export function Furniture({ r }: { r: Room }) {
             height={h - 0.84}
             fill="#f7f4ef"
           />
-          {rows(r.landing ? 10 : 11).map((i) => (
+          {rows(r.landing ? steps/2+1 : 11).map((i) => (
             <path key={i} d={"M.44 " + (start + i * d) + "H" + (w - 0.44)} />
           ))}
           <path d={"M" + w / 2 + " " + start + "V" + end} strokeWidth=".27" />

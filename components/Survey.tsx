@@ -245,7 +245,7 @@ export function Survey({
         <div className="chips">
           <button
             type="button"
-            disabled={p.length >= 32}
+            disabled={p.length >= 64}
             onClick={() => {
               const next = p.slice();
               next.splice(k + 1, 0, {
@@ -271,8 +271,8 @@ export function Survey({
         </div>
         <label className="field">
           {l(
-            "Import boundary · DXF SITE lines in feet",
-            "सीमा लाएँ · DXF में SITE की सीधी लाइनें, फुट में",
+            "Import boundary · DXF SITE LINE / LWPOLYLINE in feet",
+            "सीमा लाएँ · DXF में SITE की सीधी लाइनें या बंद पॉलीलाइन, फुट में",
           )}
           <input
             type="file"

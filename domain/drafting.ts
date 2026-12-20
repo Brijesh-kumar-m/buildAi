@@ -230,8 +230,8 @@ export function cadFloor(m: Building, f: number) {
     label("ROOM", x, y - size * 0.8, name.toUpperCase(), size);
     label("ROOM", x, y + size * 0.8, r.w + "' x " + r.h + "'", size * 0.8);
     if (r.type === "Stairs" && r.landing) {
-      const { x, z, w, d, run } = stairFrame(r);
-      for (let i = 0; i <= 9; i++)
+      const count=m.brief.site?.steps??18; const { x, z, w, d, run } = stairFrame(r,10,count);
+      for (let i = 0; i <= count/2; i++)
         line("STAIR", x, z + 2.45 + i * run, x + w, z + 2.45 + i * run);
       line("STAIR", x + w / 2, z + 2.45, x + w / 2, z + d);
     } else if (r.type === "Stairs")

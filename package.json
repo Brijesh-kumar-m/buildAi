@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack -H 0.0.0.0 -p 3000",
     "build": "next build --webpack",
+    "prebuild": "tsx --test tests/survey.test.ts tests/model.test.ts",
     "start": "next start -H 0.0.0.0",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",

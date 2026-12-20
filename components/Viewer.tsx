@@ -42,7 +42,7 @@ import {
 } from "../domain/plan";
 import { createScene, type View } from "./ModelScene";
 import { type Hit, type Part, finishes } from "./ModelParts";
-import { levelHeight } from "../domain/walls";
+import { riseAt } from "../domain/walls";
 type Props = {
   approval?: React.ReactNode;
   designId?: string;
@@ -212,7 +212,8 @@ export default function Viewer({
     scene.current?.fit(v);
     angle(v);
   }
-  function save() {
+  function save() {renderImage(1920)}
+function renderImage(pixels:number) {try{
     scene.current?.snapshot(
       "BuildAI   /   " +
         p.name +
@@ -229,8 +230,8 @@ export default function Viewer({
         "3D concept only. Verify site measurements and structure before construction.",
         "यह शुरुआती 3D प्रस्ताव है। निर्माण से पहले साइट के माप और संरचना की जाँच कराएँ।",
       ),
-      evening ? "#f4dfcf" : "#e9eeef",
-    );
+      evening ? "#f4dfcf" : "#e9eeef",pixels
+    );}catch{alert(l("Try a smaller image.","छोटे माप की तस्वीर चुनें।"))}
   }
   const cams = [
     ["angle", Box, l("3D view", "तिरछा")],
@@ -463,6 +464,7 @@ export default function Viewer({
               </div>
             )}
           </div>
+          {ready&&!failed&&<div className="crewButtons"><button className="btn" onClick={()=>renderImage(3840)}>{l("Detailed PNG · 3840 px","बड़ी तस्वीर · 3840 px")}</button></div>}
           {ready && !failed && (
             <StairTour
               key={attempt}
@@ -657,7 +659,7 @@ export default function Viewer({
               </b>
             </div>
             <small>
-              {l("Enclosed area", "अंदर का क्षेत्र")} · {levelHeight} ft{" "}
+              {l("Enclosed area", "अंदर का क्षेत्र")} · {riseAt(model,floor)} ft{" "}
               {l("assumed floor height", "अनुमानित ऊँचाई")}
             </small>
             {stack && (

@@ -3,7 +3,7 @@ import { canWalk } from "../domain/study";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { type Building, directions } from "../domain/plan";
-import { levelHeight } from "../domain/walls";
+import { baseAt,riseAt,totalHeight } from "../domain/walls";
 import { makeBuilding, stackGap, type Settings, type Hit } from "./ModelParts";
 
 export type View = "angle" | "front" | "side" | "top";
@@ -85,7 +85,7 @@ export function createScene(
   controls.zoomSpeed = 1.28;
   controls.rotateSpeed = 0.7;
   const { width: W, depth: D } = model.brief,
-    S = Math.max(40, W, D, model.floors.length * levelHeight);
+    S = Math.max(40, W, D, totalHeight(model));
   const ambient = new T.HemisphereLight(0xfff9f2, 0xe1d6c6, 1.87);
   const sun = new T.DirectionalLight(0xfff3dd, 1.92);
   sun.target.position.set(W / 2, 0, D / 2);
@@ -163,9 +163,9 @@ export function createScene(
       high = options.stack
         ? (model.floors.length - 1) * stackGap(model) + 5
         : out
-          ? model.floors.length * levelHeight + 1.78
+          ? totalHeight(model)
           : options.tall
-            ? 10
+            ? riseAt(model,options.floor)
             : 5;
     const target = new T.Vector3(W / 2, high / 2, (D + (out ? 4 : 0)) / 2);
     const tilt = options.stack ? 0.455 : out ? 0.48 : 1.035,
@@ -303,14 +303,14 @@ export function createScene(
     const r = hit && model.floors[hit.floor].find((r) => r.id === hit.id);
     overlay.visible = !inside && !!r;
     if (r && hit && options) {
-      const h = options.outside || options.tall ? levelHeight : 4;
+      const h = options.outside || options.tall ? riseAt(model,hit.floor) : 4;
       overlay.position.set(
         r.x + r.w / 2,
         h / 2 +
           (options.stack
             ? hit.floor * stackGap(model)
             : options.outside
-              ? hit.floor * levelHeight
+              ? baseAt(model,hit.floor)
               : 0),
         r.y + r.h / 2,
       );
@@ -452,9 +452,9 @@ export function createScene(
       draw();
     }
   }
-  function snapshot(title: string, subtitle: string, bg: string) {
+  function snapshot(title: string, subtitle: string, bg: string, pixels=1920) {
     const result = document.createElement("canvas");
-    const w = (result.width = Math.max(1250, canvas.width)),
+    const w = (result.width = Math.round(Math.min(pixels,gl!.getParameter(gl!.MAX_RENDERBUFFER_SIZE))*Math.min(1,canvas.width/canvas.height))),
       h = Math.round((w * canvas.height) / canvas.width),
       pad = Math.round(w * 0.044);
     result.height = h + pad * 3;
@@ -468,6 +468,7 @@ export function createScene(
       renderer.setPixelRatio(1);
       renderer.setSize(w, h, false);
       renderer.render(scene, inside ? eye : cam);
+      if(renderer.getContext().isContextLost()||canvas.width!==w||canvas.height!==h)throw Error("Render");
       c.drawImage(canvas, 0, 0, w, h);
     } finally {
       renderer.setPixelRatio(ratio);
@@ -513,7 +514,7 @@ export function createScene(
     resetTrip = () => progress(-1);
     overlay.visible = false;
     const pose = (n: number) => {
-      const p = stairPose(pair.start, n, down, exit);
+      const p = stairPose(pair.start,n,down,exit,riseAt(model,Math.min(from,to)),model.brief.site?.steps);
       eye.position.set(p.x, p.height + 4.65, p.z);
       eye.rotation.set(p.pitch, p.yaw, 0, "YXZ");
       ceilingLight.position.copy(eye.position);

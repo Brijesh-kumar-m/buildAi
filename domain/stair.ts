@@ -17,22 +17,22 @@ export function stairPair(m: Building, from: number, to: number) {
   if ((["x", "y", "w", "h"] as const).some((k) => a[0][k] !== b[0][k])) return;
   return { start: a[0], end: b[0] };
 }
-export function stairFrame(r: Room) {
+export function stairFrame(r: Room,height=levelHeight,steps=18) {
   const landing = r.landing ? stairLanding : 1.8,
     w = r.w - 0.76,
     d = r.h - 0.68 - landing,
     x = r.x + 0.38,
     z = r.y + 0.34;
-  return { landing, w, d, x, z, run: (d - 2.45) / 9, riser: levelHeight / 18 };
+  return { landing, w, d, x, z, run: (d - 2.45) / (steps/2), riser: height / steps };
 }
 // 9 steps, 4 beats around the half landing, then 9 steps.
 export function stairPose(
   r: Room,
   fraction: number,
   down = false,
-  exit?: number,
+  exit?: number, rise=levelHeight,count=18,
 ) {
-  const { landing, w, d, x, z, run, riser } = stairFrame(r);
+  const { landing, w, d, x, z, run, riser } = stairFrame(r,rise,count);
   const t = Math.max(0, Math.min(1, down ? 1 - fraction : fraction)) * 24;
   const u = Math.max(0, Math.min(1, (t - 10) / 4));
   const turn = u * u * (3 - 2 * u);
@@ -44,10 +44,10 @@ export function stairPose(
   const pz =
     z +
     d -
-    along * run +
+    along * (count/18) * run +
     (Math.max(0, 1 - t, t - 23) * landing) / 2 -
     Math.sin(Math.PI * u) * 1.35;
-  const height = steps * riser + 0.035 * Math.sin(2 * Math.PI * steps);
+  const height = steps * (count/18) * riser + 0.035 * Math.sin(2 * Math.PI * steps * count/18);
   // Look toward the landing before the feet reach the end of the flight.
   const look = Math.max(0, Math.min(1, (fraction - 0.29) / 0.32));
   const heading = look * look * (3 - 2 * look);

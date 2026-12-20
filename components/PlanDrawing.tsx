@@ -451,7 +451,7 @@ export default function PlanDrawing({
             )}
             {(furniture || r.type === "Stairs") && (
               <g className="draftFurn">
-                <Furniture r={r} />
+                <Furniture r={r} steps={b.site?.steps} />
               </g>
             )}
           </g>

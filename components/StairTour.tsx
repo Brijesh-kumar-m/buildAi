@@ -1,6 +1,7 @@
 import { useRef, useState, type RefObject } from "react";
 import type { createScene } from "./ModelScene";
 import type { Building } from "../domain/plan";
+import {riseAt} from "../domain/walls";
 import { stairFrame, stairPair } from "../domain/stair";
 type Scene = NonNullable<ReturnType<typeof createScene>>;
 export function StairTour({
@@ -34,7 +35,7 @@ export function StairTour({
         )}
       </small>
     );
-  const step = stairFrame(stairPair(model, floor, choices[0])!.start);
+  const count=model.brief.site?.steps??18;
   function start(dest: number) {
     const controller = scene.current?.climb(dest, progress, (id) => {
       progress(-1);
@@ -107,9 +108,9 @@ export function StairTour({
           </button>
         </>
       )}
-      {fraction < 0 && (
-        <small style={{ width: "100%", textAlign: "center" }}>
-          {l("18 steps · tread ", "18 पायदान · पैर रखने की जगह ")}
+      {fraction < 0 && choices.map(dest=>{const step=stairFrame(stairPair(model,floor,dest)!.start,riseAt(model,Math.min(floor,dest)),count);return (
+        <small key={dest} style={{ width: "100%", textAlign: "center" }}>
+          {dest>floor?"↑ ":"↓ "}{count}{l(" steps · tread ", " पायदान · पैर रखने की जगह ")}
           {(step.run * 12).toFixed(1)}
           {l(" in · rise ", " इंच · ऊँचाई ")}
           {(step.riser * 12).toFixed(1)}
@@ -118,7 +119,7 @@ export function StairTour({
             " इंच। साइट पर इंजीनियर से माप जाँचें।",
           )}
         </small>
-      )}
+      )})}
     </div>
   );
 }
