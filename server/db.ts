@@ -39,7 +39,8 @@ import {
 } from "../domain/model";
 import { proposals } from "../domain/office";
 import { fingerprint, learn } from "../domain/choices";
-import { prayerConflict } from "../domain/plan";
+import { candidates } from "../domain/layout";
+import { fromProject, prayerConflict } from "../domain/plan";
 import { buildingSchema, geometry, review } from "../domain/plan";
 import { takeoff, designValue, type ReviewData } from "../domain/scope";
 import { examples } from "./demo";
@@ -1663,6 +1664,11 @@ export function crewView(key: string, site?: string) {
     engineer,
     demo: a.profile.demo,
     currentRelease: engineer ? activeRelease(p)?.drawing : undefined,
+    // A preview never gets a row ID, so it cannot enter the review workflow.
+    samplePlan:
+      engineer && a.profile.demo && !p.rows.some(r => r.kind === "plan" || r.kind === "design")
+        ? candidates(fromProject(p)).find(m => !prayerConflict(m))
+        : undefined,
     drawings: engineer
       ? [...of(p, "design"), ...of(p, "plan")].map(
           ({ id, name, revision, model, kind }) => ({

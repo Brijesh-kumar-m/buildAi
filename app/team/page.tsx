@@ -214,7 +214,22 @@ export default function Team() {
           </div>
           {s.engineer &&
             (!s.drawings.length ? (
-              <p>अभी कोई नक्शा सेव नहीं है।</p>
+              <section className="panel crewFields">
+                <h2>{s.samplePlan ? "नमूना नक्शा · सिर्फ़ देखने के लिए" : "नक्शा अभी सेव नहीं हुआ है"}</h2>
+                {s.samplePlan && (
+                  <strong>डेमो · {s.samplePlan.brief.width} × {s.samplePlan.brief.depth} फुट · इस पर मंज़ूरी नहीं दे सकते।</strong>
+                )}
+                <p>ठेकेदार से कहें कि डैशबोर्ड में “{s.site}” खोलें और 2D नक्शा → सेव करें → नक्शा सेव करें दबाएँ। फिर यहाँ ताज़ा करें।</p>
+                <button className="btn primary" disabled={busy} onClick={() => submit("view")}>
+                  {busy ? "देख रहे हैं…" : "सेव किया नक्शा देखें"}
+                </button>
+                {s.samplePlan?.floors.map((_, i) => (
+                  <div key={i}>
+                    <b>नमूना · {i ? "मंज़िल " + i : "नीचे की मंज़िल"}</b>
+                    <PlanDrawing model={s.samplePlan!} floor={i} hi />
+                  </div>
+                ))}
+              </section>
             ) : (
               s.drawings.map((d) => {
                 const checks = finalChecks(d.model);

@@ -49,7 +49,13 @@ test("Construction release is engineer-only, version-specific, attached to signe
       version: snapshotNow().version,
       data: { name: "Test", date: today(), model },
     });
+  const empty = crewView(engineer);
+  assert.equal(empty.drawings.length, 0);
+  assert.equal(empty.samplePlan?.brief.width, model.brief.width);
+  assert.equal(crewView(supervisor).samplePlan, undefined);
   const first = save();
+  assert.equal(crewView(engineer).samplePlan, undefined);
+  assert.equal(crewView(engineer).drawings[0].id, first);
   const base = {
     op: "release",
     drawing: first,
