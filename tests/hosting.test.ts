@@ -194,3 +194,30 @@ test("Image generation returns the completed elevation in the same request and a
     assert.throws(()=>renderStatus(token,res.id),/MISSING/);
   }finally{global.fetch=original;delete process.env.BUILDAI_GEMINI_KEY}
 });
+
+test("Hindi and English design pages render personalised measurements and keep demo AI disabled",async()=>{
+  const {createElement}=await import("react");
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const {default:Design}=await import("../components/Design");
+  const {Context}=await import("../components/ui");
+  const {auth,snapshot}=await import("../server/db");
+  const {examples}=await import("../server/demo");
+  const {fromProject}=await import("../domain/plan");
+  const {candidates}=await import("../domain/layout");
+  const state=snapshot(auth("login",owner).session),p=state.projects[0];
+  const model=candidates(fromProject(examples().projects[0]))[0];
+  for(const hi of [true,false]){
+    const value={state,hi,l:(en:string,h:string)=>hi?h:en,v:(s:string)=>s,day:(s:string)=>s} as unknown as import("../components/ui").VM;
+    const markup=()=>renderToStaticMarkup(createElement(Context.Provider,{value},
+      createElement(Design,{p,model,letter:"A",restore:()=>false,onSave:()=>{}})));
+    const html=markup();
+    assert.ok(html.includes(hi?"Gemini से सुझाव लें":"Ask Gemini"));
+    assert.ok(html.includes(hi?"AI तस्वीर बनाएँ":"Create AI image"));
+    assert.ok(html.includes(hi?"रेट मिलाएँ":"Compare rates"));
+    assert.ok(html.includes(model.brief.width+" × "+model.brief.depth));
+    assert.ok(!html.includes("NaN"));
+    state.user.demo=true;
+    assert.ok(markup().includes(hi?"Gemini के लिए अपना लॉगिन खोलें":"Gemini requires a private account"));
+    state.user.demo=false;
+  }
+});

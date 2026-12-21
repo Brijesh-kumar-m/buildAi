@@ -1,7 +1,7 @@
 import { useState, useRef, type RefObject } from "react";
 import { ArrowRight, Check, Download, ImagePlus, LoaderCircle, Sparkles, Wallet, X, Undo2 } from "lucide-react";
 import { useApp } from "./ui";
-import { type Building, type Room, roomName, area, fmt } from "../domain/plan";
+import { type Building, type Room, roomName, area, fmt, openings, exterior } from "../domain/plan";
 import { type Project, rupees as rs, line, round, today } from "../domain/model";
 import { themes, takeoff, designValue } from "../domain/scope";
 import { goals, type Goal, type Advice, type Prices, priceComparison } from "../domain/design";
@@ -32,6 +32,19 @@ export function DesignGuide({p,model,goal,choose,prices,invalid,index,finish,roo
   const items=takeoff(model);
   const gap=round(total-p.budget);
   const activeItem=result?items.findIndex(x=>x.code===result.costCode):-1;
+  const level=model.floors.findIndex(rows=>rows.includes(selected));
+  const windowFt=openings(model.brief,model.floors[level],level).result.get(selected.id)?.window?.size;
+  const floor=prices.find(x=>x.code==="floor");
+  const paint=prices.find(x=>x.code==="paint");
+  const quote=goal==="upkeep"?paint:floor;
+  const priceHint=quote && !invalid && quote.rate>1 &&
+    priceComparison(prices,quote.code,round(quote.rate-1));
+  const target=goal==="upkeep"?l("Paint","पुताई"):l("Flooring","फ़र्श");
+  const measured=(goal==="budget"||goal==="upkeep")&&priceHint&&quote
+    ? target+" · "+quote.quantity+l(" ft². ₹1 less per ft² would save "," वर्ग फुट। रेट ₹1 घटे तो बचत ")+rs(-priceHint.change)
+    : goal==="comfort" && !exterior(selected.type)
+      ? roomName(selected,hi)+" · "+selected.w+" × "+selected.h+l(" ft · "," फुट · ")+(windowFt?l("Window width ","खिड़की की चौड़ाई ")+windowFt+l(" ft"," फुट"):l("Check ventilation. No window shown.","खिड़की नहीं दिखी। हवा का रास्ता जाँचें।"))
+      : roomName(selected,hi)+" · "+fmt(selected.w*selected.h)+l(" ft² · "," वर्ग फुट · ")+themes[roomFinish].detail[hi?1:0];
   const goalsText={
     budget:l("Lower cost","कम खर्च"),
     comfort:l("Light & air","हवा और रोशनी"),
@@ -68,6 +81,10 @@ export function DesignGuide({p,model,goal,choose,prices,invalid,index,finish,roo
         {pending?<LoaderCircle className="photoSpin" size={17}/>:<Sparkles size={17}/>}
         {pending?l("Reviewing…","जाँच रहे हैं…"):l("Ask Gemini","Gemini से सुझाव लें")}
       </button>
+    </div>
+    <div className="sdHint"><span>{measured}</span>
+      {(goal==="budget"||goal==="upkeep") && priceHint && quote &&
+        <button type="button" className="textlink" onClick={()=>showPrice(quote.code)}>{l("Compare rates","रेट मिलाएँ")} <ArrowRight size={14}/></button>}
     </div>
     {state.user.demo&&<small>{l("Gemini requires a private account.","Gemini के लिए अपना लॉगिन खोलें।")}</small>}
     {error&&<small role="alert">{error}</small>}

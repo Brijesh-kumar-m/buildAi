@@ -519,3 +519,9 @@
   .sdFields{grid-template-columns:minmax(0,1fr);}
   .delivery .buildNav button{padding-inline:4px;font-size:11.5px;}
 }
+
+.sdHint{border-top:1px solid #d0e6e0;display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding-top:9px;font-size:13px;}
+.sdHint button{min-height:34px;color:#11685b;}
+.sdQuote .btn,.sdPhoto .btn,.sdResult .btn{white-space:normal;min-height:42px;height:auto;}
+.sdIdeas .textlink{min-height:38px;}
+.sdTotal,.sdIntro>div,.sdMeasure>div,.sdQuote label{min-width:0;overflow-wrap:anywhere;}
