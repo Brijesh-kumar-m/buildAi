@@ -64,8 +64,8 @@ export default function ShareQR({
         />
         <p>
           {hi
-            ? "कैमरा खोलकर स्कैन करें। इससे सिर्फ़ ठेकेदार का परिचय खुलता है। निजी डेमो में साइट की अनुमति भी चाहिए।"
-            : "Scan to open the contractor’s card. This private preview also requires host access."}
+            ? "कैमरा खोलकर स्कैन करें। इससे सिर्फ़ ठेकेदार का परिचय खुलता है। निजी हिसाब साझा नहीं होगा।"
+            : "Scan to open the contractor’s card. Private account details stay private."}
         </p>
         <button className="btn" type="button" onClick={save}>
           <Download size={16} />

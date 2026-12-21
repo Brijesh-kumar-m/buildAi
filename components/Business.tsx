@@ -1,4 +1,5 @@
-import {ManageWork} from "./Portfolio"
+import { ManageWork, mediaData } from "./Portfolio";
+import { introduction } from "../domain/portfolio";
 import ShareQR from "./ShareQR";
 import { useEffect, useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   MessageCircle,
   RefreshCw,
+  ArrowUpRight,
 } from "lucide-react";
 import { customerAPI as api, type Inbox, type Lead } from "../domain/customer";
 import { Modal, useApp } from "./ui";
@@ -23,7 +25,9 @@ export function ShareCard({
   owner?: boolean;
 }) {
   const [copied, copy] = useState(false);
-  const url = location.origin + "/recommend#" + link;
+  const url =
+    location.origin +
+    (link === "portfolio" ? "/portfolio" : "/recommend#" + link);
   const text = hi
     ? name +
       " से घर बनवाने की बात करनी हो तो यहाँ इनका काम देखें और बात करने के लिए अपना नंबर छोड़ें।"
@@ -94,7 +98,8 @@ export default function Business() {
     [data, set] = useState<Inbox>(),
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
-    [edit, change] = useState(false);
+    [edit, change] = useState(false),
+    [filter, filterBy] = useState("all");
   async function run(body: object) {
     wait(true);
     fail("");
@@ -102,6 +107,7 @@ export default function Business() {
       const result = await api<Inbox>("business", body);
       set(result);
       change(false);
+      return true;
     } catch (e) {
       fail(
         (e as Error).message === "FILE"
@@ -111,6 +117,7 @@ export default function Business() {
             )
           : l("Check the fields and try again.", "जानकारी जाँचकर फिर कोशिश करें।"),
       );
+      return false;
     } finally {
       wait(false);
     }
@@ -139,6 +146,9 @@ export default function Business() {
       data: { name: x.name, phone: x.phone, address: x.area, notes: x.work },
     });
   }
+  const intro = introduction(hi);
+  const defaults = data?.portfolio && !card?.link && !card?.work ? intro : card;
+  const freshURL = data?.portfolio && !data?.paused && !card?.link;
   return (
     <>
       <button
@@ -150,7 +160,9 @@ export default function Business() {
       >
         <Share2 size={19} />
         <span>
-          <strong>{l("Referrals & new enquiries", "नए काम की पूछताछ")}</strong>
+          <strong>
+            {l("Portfolio & enquiries", "पोर्टफोलियो और नए काम की पूछताछ")}
+          </strong>
           <small>
             {card?.link
               ? l("See requests and share your card", "फ़ोन नंबर देखें या परिचय भेजें")
@@ -170,7 +182,7 @@ export default function Business() {
       {open && (
         <Modal
           wide
-          title={l("Referrals & new enquiries", "नए काम की पूछताछ")}
+          title={l("Portfolio & enquiries", "पोर्टफोलियो और नए काम की पूछताछ")}
           dismiss={() => {
             if (!busy) show(false);
           }}
@@ -181,6 +193,70 @@ export default function Business() {
                 {error}
               </p>
             )}
+            {!!leads.length && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() =>
+                  document
+                    .getElementById("pfInbox")
+                    ?.scrollIntoView({ block: "start" })
+                }
+              >
+                <Phone size={17} />
+                {l("Go to enquiries", "पूछताछ देखें")} · {leads.length}
+              </button>
+            )}
+            {data?.portfolio && !data.paused && (
+              <div className="homeNotice">
+                <strong>{l("Public portfolio", "ग्राहकों का पोर्टफोलियो")}</strong>
+                <a
+                  className="textlink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="/portfolio"
+                >
+                  {l("View website", "ग्राहक का पेज देखें")}{" "}
+                  <ArrowUpRight size={16} />
+                </a>
+                <p>
+                  {card?.listed
+                    ? l(
+                        "Your published card, gallery and selected reviews are on this page.",
+                        "आपका परिचय, काम और चुने हुए रिव्यू इस पेज पर दिखते हैं।",
+                      )
+                    : l(
+                        "This page uses the Manohar Babu introduction and design examples. Call requests appear below.",
+                        "इस पेज पर मनोहर बाबू का परिचय और डिज़ाइन के नमूने हैं। फ़ोन करने की रिक्वेस्ट नीचे मिलेगी।",
+                      )}
+                </p>
+              </div>
+            )}
+            {freshURL && (
+              <details>
+                <summary>
+                  {l("Share or pause the website", "लिंक भेजें या पेज बंद करें")}
+                </summary>
+                <ShareCard name={intro.name} link="portfolio" hi={hi} owner />
+                <button
+                  className="textlink"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        l(
+                          "Stop website enquiries and hide the page?",
+                          "पोर्टफोलियो और नई पूछताछ बंद करें?",
+                        ),
+                      )
+                    )
+                      run({ op: "hide" });
+                  }}
+                >
+                  {l("Pause website", "पेज बंद करें")}
+                </button>
+              </details>
+            )}
             {card &&
               (!card.link || edit ? (
                 <form
@@ -189,31 +265,33 @@ export default function Business() {
                     e.preventDefault();
                     const f = new FormData(e.currentTarget);
                     const file = f.get("photo") as File;
-                    if (file?.size > 2900000) {
-                      fail(
-                        l(
-                          "Photo must be below 2.9 MB",
-                          "2.9 MB से छोटी फ़ोटो लें।",
-                        ),
-                      );
-                      return;
+                    let photo;
+                    if (file?.size) {
+                      wait(true);
+                      try {
+                        photo = await mediaData(file, false);
+                      } catch {
+                        wait(false);
+                        fail(
+                          l(
+                            "Choose a JPG, PNG or WebP up to 12 MB.",
+                            "12 MB तक की JPG, PNG या WebP फ़ोटो चुनें।",
+                          ),
+                        );
+                        return;
+                      }
                     }
-                    const photo = file?.size
-                      ? await new Promise<string>((resolve) => {
-                          const reader = new FileReader();
-                          reader.onload = () =>
-                            resolve(String(reader.result).split(",")[1]);
-                          reader.readAsDataURL(file);
-                        })
-                      : undefined;
                     await run({
                       op: "publish",
-                      info: Object.fromEntries(
-                        ["name", "phone", "area", "work"].map((k) => [
-                          k,
-                          f.get(k),
-                        ]),
-                      ),
+                      info: {
+                        listed: !!data?.portfolio && f.has("listed"),
+                        ...Object.fromEntries(
+                          ["name", "phone", "area", "work"].map((k) => [
+                            k,
+                            f.get(k),
+                          ]),
+                        ),
+                      },
                       consent: f.has("consent"),
                       photo,
                       remove: f.has("remove"),
@@ -222,8 +300,8 @@ export default function Business() {
                 >
                   <p>
                     {l(
-                      "Anyone who can open this link can see the following information. A private preview requires access to this host.",
-                      "लिंक खोलने वाले ये बातें देखेंगे। अभी यह निजी डेमो है। बाहर के लोगों को भी साइट खोलने की अनुमति चाहिए।",
+                      "Only add information that may appear on the public link.",
+                      "सिर्फ़ वही जानकारी भरें जिसे आप परिचय का लिंक खोलने वाले लोगों को दिखाना चाहते हैं।",
                     )}
                   </p>
                   <label className="field">
@@ -234,9 +312,9 @@ export default function Business() {
                       minLength={2}
                       maxLength={90}
                       defaultValue={
-                        hi && card.name === "Manohar Babu"
+                        hi && defaults?.name === "Manohar Babu"
                           ? "मनोहर बाबू"
-                          : card.name
+                          : defaults?.name
                       }
                     />
                   </label>
@@ -247,7 +325,7 @@ export default function Business() {
                       name="area"
                       minLength={2}
                       maxLength={100}
-                      defaultValue={card.area}
+                      defaultValue={defaults?.area}
                       placeholder={l("Town or district", "शहर, कस्बा या ज़िला")}
                     />
                   </label>
@@ -258,7 +336,7 @@ export default function Business() {
                       name="work"
                       minLength={2}
                       maxLength={450}
-                      defaultValue={card.work}
+                      defaultValue={defaults?.work}
                       placeholder={l(
                         "Tell people about your work",
                         "जैसे, नींव से छत तक घर बनाना या पुराना घर ठीक करना",
@@ -267,8 +345,8 @@ export default function Business() {
                   </label>
                   <label className="field">
                     {l(
-                      "Optional public phone, 10 digits",
-                      "फ़ोन दिखाना चाहें तो 10 अंक लिखें",
+                      "Public phone and WhatsApp, optional",
+                      "फ़ोन और WhatsApp दिखाना चाहें तो 10 अंक लिखें",
                     )}
                     <input
                       type="tel"
@@ -292,6 +370,19 @@ export default function Business() {
                     <label className="checkbox">
                       <input type="checkbox" name="remove" />
                       {l("Remove old photo", "पुरानी फ़ोटो हटाएँ")}
+                    </label>
+                  )}
+                  {data?.portfolio && (
+                    <label className="checkbox">
+                      <input
+                        type="checkbox"
+                        name="listed"
+                        defaultChecked={!!card.listed}
+                      />
+                      {l(
+                        "Also show this information, selected reviews and portfolio media on the public website.",
+                        "ये जानकारी, चुने रिव्यू और काम की तस्वीरें व वीडियो मुख्य पोर्टफोलियो पेज पर भी दिखाएँ।",
+                      )}
                     </label>
                   )}
                   <label className="checkbox">
@@ -320,8 +411,17 @@ export default function Business() {
                 </form>
               ) : (
                 <>
-                  <ShareCard name={card.name} link={card.link} hi={hi} owner />
-                  {data&&<ManageWork l={l} data={data} run={run} busy={busy}/>}
+                  <ShareCard
+                    name={card.name}
+                    link={
+                      data?.portfolio && card.listed ? "portfolio" : card.link
+                    }
+                    hi={hi}
+                    owner
+                  />
+                  {data && (
+                    <ManageWork l={l} data={data} run={run} busy={busy} />
+                  )}
                   <div className="actions">
                     <button className="btn" onClick={() => change(true)}>
                       {l("Edit card", "परिचय बदलें")}
@@ -346,7 +446,11 @@ export default function Business() {
                   </div>
                 </>
               ))}
-            <div className="between">
+            <div
+              id="pfInbox"
+              className="between"
+              style={{ scrollMarginTop: 80 }}
+            >
               <strong>
                 {l("Requests for a call", "इनसे बात करें")} · {leads.length}
               </strong>
@@ -355,6 +459,24 @@ export default function Business() {
                 {l("Refresh", "दोबारा देखें")}
               </button>
             </div>
+            {leads.length > 0 && (
+              <label className="field">
+                {l("Show requests", "पूछताछ छाँटें")}
+                <select
+                  value={filter}
+                  onChange={(e) => filterBy(e.target.value)}
+                >
+                  <option value="all">
+                    {l("All", "सभी")} · {leads.length}
+                  </option>
+                  {Object.entries(status).map(([k, v]) => (
+                    <option value={k} key={k}>
+                      {v} · {leads.filter((x) => x.status === k).length}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {leads.length > 0 && (
               <div className="leadCounts">
                 {(Object.keys(status) as Lead["status"][]).map((k) => (
@@ -368,42 +490,52 @@ export default function Business() {
             {!leads.length && (
               <p>{l("No requests yet", "अभी किसी ने नंबर नहीं छोड़ा है।")}</p>
             )}
-            {leads.map((x) => (
-              <div className="homeNotice" key={x.id}>
-                <strong>
-                  {x.name} · {x.area}
-                </strong>
-                <p>{x.work}</p>
-                <small>
-                  {new Date(x.at).toLocaleDateString(hi ? "hi-IN" : "en-IN")}
-                </small>
-                <div className="actions">
-                  <a className="btn" href={"tel:+91" + x.phone}>
-                    <Phone size={15} />
-                    {x.phone}
-                  </a>
-                  <select
-                    aria-label={l("Enquiry status", "बात कहाँ तक पहुँची")}
-                    disabled={busy}
-                    value={x.status}
-                    onChange={(e) =>
-                      run({ op: "update", id: x.id, status: e.target.value })
-                    }
-                  >
-                    {Object.entries(status).map(([v, label]) => (
-                      <option key={v} value={v}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  {!state.clients.some((c) => c.phone === x.phone) && (
-                    <button className="textlink" onClick={() => add(x)}>
-                      {l("Add to clients", "ग्राहक में जोड़ें")}
-                    </button>
-                  )}
+            {filter !== "all" && !leads.some((x) => x.status === filter) && (
+              <p>
+                {l(
+                  "No enquiries at this stage.",
+                  "इस स्थिति में अभी कोई पूछताछ नहीं है।",
+                )}
+              </p>
+            )}
+            {leads
+              .filter((x) => filter === "all" || x.status === filter)
+              .map((x) => (
+                <div className="homeNotice" key={x.id}>
+                  <strong>
+                    {x.name} · {x.area}
+                  </strong>
+                  <p style={{ whiteSpace: "pre-line" }}>{x.work}</p>
+                  <small>
+                    {new Date(x.at).toLocaleDateString(hi ? "hi-IN" : "en-IN")}
+                  </small>
+                  <div className="actions">
+                    <a className="btn" href={"tel:+91" + x.phone}>
+                      <Phone size={15} />
+                      {x.phone}
+                    </a>
+                    <select
+                      aria-label={l("Enquiry status", "बात कहाँ तक पहुँची")}
+                      disabled={busy}
+                      value={x.status}
+                      onChange={(e) =>
+                        run({ op: "update", id: x.id, status: e.target.value })
+                      }
+                    >
+                      {Object.entries(status).map(([v, label]) => (
+                        <option key={v} value={v}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    {!state.clients.some((c) => c.phone === x.phone) && (
+                      <button className="textlink" onClick={() => add(x)}>
+                        {l("Add to clients", "ग्राहक में जोड़ें")}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </Modal>
       )}

@@ -1,10 +1,13 @@
 import { randomUUID, randomBytes } from "node:crypto";
 import sharp from "sharp";
+import { managed } from "./platform";
+import { introduction } from "../domain/portfolio";
 import { z } from "zod";
 import { db, requireUser, txn } from "./db";
 import type { Card, Inbox, Lead, Sample, Rating } from "../domain/customer";
 const phone = z.string().regex(/^[6-9][0-9]{9}$/);
 const fields = z.object({
+  listed: z.boolean().optional(),
   name: z.string().trim().min(2).max(90),
   work: z.string().trim().min(2).max(450),
   area: z.string().trim().min(2).max(100),
@@ -56,18 +59,55 @@ export function cardImage(link: string) {
   if (!row) throw Error("MISSING");
   return new Uint8Array(row.photo as Uint8Array);
 }
+// The stable website belongs to the sole managed office. Never guess a
+// destination on a multi-office or demo installation. Existing referral cards
+// stay link-only until the owner opts into listing them on the website.
+function office() {
+  if (!managed) return;
+  const rows = db().prepare("SELECT id FROM orgs WHERE demo=0 LIMIT 2").all();
+  return rows.length === 1 ? String(rows[0].id) : undefined;
+}
+function destination(link: string) {
+  if (link !== "portfolio") {
+    const row = db()
+      .prepare("SELECT org FROM business_cards WHERE link=?")
+      .get(link);
+    if (!row) throw Error("MISSING");
+    return { org: String(row.org), published: link };
+  }
+  const org = office();
+  if (!org) throw Error("MISSING");
+  const row = db()
+    .prepare("SELECT info,link FROM business_cards WHERE org=?")
+    .get(org);
+  if (row && !row.link) throw Error("MISSING");
+  return {
+    org,
+    published:
+      row && JSON.parse(String(row.info)).listed === true
+        ? String(row.link)
+        : undefined,
+  };
+}
 export function visit(input: unknown) {
   const data = z
     .object({
-      link: z.string().regex(/^[a-f0-9]{40}$/),
-      lead: fields.extend({ phone, consent: z.literal(true) }).optional(),
+      link: z.union([
+        z.string().regex(/^[a-f0-9]{40}$/),
+        z.literal("portfolio"),
+      ]),
+      lead: fields
+        .omit({ listed: true })
+        .extend({ phone, consent: z.literal(true) })
+        .strict()
+        .optional(),
     })
     .parse(input);
-  const info = card(data.link);
-  if (!data.lead) return info;
-  const row = db()
-    .prepare("SELECT org FROM business_cards WHERE link=?")
-    .get(data.link)!;
+  const row = destination(data.link);
+  if (!data.lead)
+    return row.published
+      ? card(row.published)
+      : { ...introduction(true), link: "portfolio" };
   const { name, phone: mobile, area, work } = data.lead;
   const d = db();
   if (
@@ -83,7 +123,15 @@ export function visit(input: unknown) {
         work,
         new Date(Date.now() - 300000).toISOString(),
       )
-  )
+  ) {
+    // Also limit persisted requests across serverless instances.
+    const recent = d
+      .prepare(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN phone=? THEN 1 ELSE 0 END) AS same FROM enquiries WHERE org=? AND at>?",
+      )
+      .get(mobile, row.org, new Date(Date.now() - 60000).toISOString());
+    if (Number(recent?.total) >= 25 || Number(recent?.same) >= 3)
+      throw Error("WAIT");
     d.prepare("INSERT INTO enquiries VALUES(?,?,?,?,?,?,?,?)").run(
       randomUUID(),
       row.org,
@@ -94,6 +142,7 @@ export function visit(input: unknown) {
       new Date().toISOString(),
       "new",
     );
+  }
   return { ok: true };
 }
 export async function business(
@@ -211,6 +260,10 @@ export async function business(
         Number(!!photo || request.remove),
       );
     } else if (request.op === "hide") {
+      if (office() === org)
+        d.prepare(
+          "INSERT OR IGNORE INTO business_cards(org,link,info,photo) VALUES(?,NULL,?,NULL)",
+        ).run(org, JSON.stringify(introduction(true)));
       d.prepare("UPDATE customer_ratings SET visible=0 WHERE org=?").run(org);
       d.prepare("DELETE FROM portfolio_media WHERE org=?").run(org);
       d.prepare(
@@ -240,6 +293,8 @@ export async function business(
       )
       .get(org);
     return {
+      portfolio: office() === org,
+      paused: Boolean(c && !c.link),
       ratings: d
         .prepare(
           "SELECT id,stars,comment,visible FROM customer_ratings WHERE org=? ORDER BY rowid DESC",

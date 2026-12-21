@@ -232,3 +232,33 @@ test("Hindi and English design pages render personalised measurements and keep d
     state.user.demo=false;
   }
 });
+
+test("Public website keeps the linked card private until listed and stops inquiries on revocation",async()=>{
+  const {auth,db}=await import("../server/db");
+  const {business,visit}=await import("../server/recommend");
+  const session=auth("login",owner).session;
+  const link="portfolio";
+  const info={phone:"9876543211",name:"Private card",area:"Test city",work:"House building"};
+  const publish=(listed:boolean)=>business(session,{op:"publish",info:{...info,listed},consent:true,remove:false});
+  const hidden=await publish(false);
+  assert.equal((visit({link}) as {phone:string}).phone,"");
+  assert.ok(!JSON.stringify(visit({link})).includes(info.name));
+  assert.equal((visit({link:hidden.card.link}) as {phone:string}).phone,info.phone);
+  await publish(true);
+  assert.equal((visit({link}) as {phone:string}).phone,info.phone);
+  const lead={...info,phone:"9876543021",consent:true};
+  assert.throws(()=>visit({link,lead:{...lead,consent:false}}));
+  assert.throws(()=>visit({link,lead:{...lead,org:"another"}}));
+  for(const area of ["Town","City","Village"])visit({link,lead:{...lead,area}});
+  assert.throws(()=>visit({link,lead}),/WAIT/);
+  assert.equal((await business(session,{op:"read"})).leads.length,3);
+  const second=crypto.randomUUID();
+  db().prepare("INSERT INTO orgs(id,name,demo) VALUES (?,?,0)").run(second,"Other");
+  try{assert.throws(()=>visit({link}),/MISSING/)}finally{db().prepare("DELETE FROM orgs WHERE id=?").run(second)}
+  await business(session,{op:"hide"});
+  assert.throws(()=>visit({link,lead}),/MISSING/);
+  assert.throws(()=>visit({link:hidden.card.link}),/MISSING/);
+  await publish(false);
+  assert.notEqual((await business(session,{op:"read"})).card.link,hidden.card.link);
+  assert.throws(()=>visit({link:hidden.card.link}),/MISSING/);
+});

@@ -111,6 +111,13 @@ with sync_playwright() as pw:
   click(c,"दोबारा देखें")
   c.locator(".customerSign").wait_for()
   guest.goto(public)
+  guest.get_by_label("अगली तस्वीर").click()
+  guest.get_by_label("तस्वीर बड़ी करें").click()
+  guest.locator("dialog img").wait_for()
+  guest.keyboard.press("Escape")
+  guest.locator(".pfCards .pfLink").first.click()
+  guest.locator(".pfChoice").wait_for()
+  assert guest.evaluate("document.documentElement.scrollWidth<=innerWidth")
   fill(guest,name="उदाहरण ग्राहक",phone="9876543201",area="परीक्षण नगर",work="दो कमरे वाला घर")
   guest.locator("[name=consent]").check()
   assert guest.locator("label.checkbox").bounding_box()["width"]>240

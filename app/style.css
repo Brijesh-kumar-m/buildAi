@@ -2028,3 +2028,5 @@ input::file-selector-button {
   color: #952e1a;
   border-color: #c44429;
 }
+.loginLinks{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.loginLinks a{white-space:normal;height:auto;justify-content:center;text-align:center}

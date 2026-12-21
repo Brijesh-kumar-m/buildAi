@@ -59,6 +59,7 @@ export async function customerAPI<T>(
 }
 
 export type Card = {
+  listed?:boolean;
   gallery?:Sample[]; reviews?:Rating[];
   name: string;
   area: string;
@@ -76,4 +77,4 @@ export type Lead = {
   at: string;
   status: "new" | "called" | "won" | "closed";
 };
-export type Inbox = { card: Card; leads: Lead[];ratings?:(Rating&{id:string;visible:number})[] };
+export type Inbox = { portfolio?:boolean; paused?:boolean; card: Card; leads: Lead[];ratings?:(Rating&{id:string;visible:number})[] };

@@ -25,6 +25,7 @@ test("Supabase mode persists across cold requests, rejects stale writes, offline
     teamAdmin,
     crewLogin,
   } = await import("../server/db");
+  const { business,visit } = await import("../server/recommend");
   const { exportRecords } = await import("../server/export");
   let book = { revision: 0, body: null as string | null };
   const files: Record<string, string> = {};
@@ -123,14 +124,21 @@ test("Supabase mode persists across cold requests, rejects stale writes, offline
         next: "temporary-test-only",
       });
     });
+    const lead={name:"Test enquiry",phone:"9876543211",area:"Test town",work:"One storey",consent:true};
+    await run(()=>visit({link:"portfolio",lead}));
+    await run(()=>visit({link:"portfolio",lead}));
     const zip = await withBook(async () => {
+      const inbox=await business(session,{op:"read"});
+      assert.equal(inbox.leads.length,1);
+      assert.equal(inbox.leads[0].name,lead.name);
+      await assert.rejects(business(member,{op:"read"}),/AUTH/);
       assert.equal(crewView(member).siteId, pid);
       assert.equal((await cloudFile(file)).toString(), "%PDF-1.4");
       return new Response(exportRecords(session));
     });
-    assert.ok(
-      Buffer.from(await zip.arrayBuffer()).includes(Buffer.from(file + ".pdf")),
-    );
+    const bytes=Buffer.from(await zip.arrayBuffer());
+    assert.ok(bytes.includes(Buffer.from(file+".pdf")));
+    assert.ok(bytes.includes(Buffer.from("enquiries.csv")));
   } finally {
     globalThis.fetch = real;
   }

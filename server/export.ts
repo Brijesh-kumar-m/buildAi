@@ -15,6 +15,11 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "app/portfolio/page.tsx",
+  "app/portfolio/portfolio.css",
+  "components/Showcase.tsx",
+  "domain/portfolio.ts",
+  "public/verandah.webp",
   "server/gemini.mjs",
   "server/design.ts",
   "domain/design.ts",
@@ -323,6 +328,11 @@ export function exportRecords(session: string) {
   for (const [name, rows] of Object.entries({
     "subcontracts.csv": trades,
     "ledger.csv": records,
+    "enquiries.csv": [
+      ["Received UTC","Name","Phone","Area","Request","Status"],
+      ...db().prepare("SELECT at,name,phone,area,work,status FROM enquiries WHERE org=? ORDER BY at DESC")
+        .all(org).map(r=>[r.at,r.name,r.phone,r.area,r.work,r.status].map(String)),
+    ],
     "journal.csv": [
       ["Site", "Date", "Debit", "Credit", "Amount"],
       ...state.projects.flatMap((p) =>

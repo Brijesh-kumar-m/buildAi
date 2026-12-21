@@ -546,7 +546,8 @@ export default function App() {
               {hi ? "English" : "हिंदी"}
             </button>
             <AuthForm demo={demo} />
-            <a className="btn" href="/team">{l("Engineer, staff and supervisor login","इंजीनियर, स्टाफ और सुपरवाइजर लॉगिन")}</a>
+            <div className="loginLinks"><a className="textlink" href="/portfolio">{l("See the builder’s portfolio","मनोहर बाबू का पोर्टफोलियो देखें")}</a>
+            <a className="btn" href="/team">{l("Engineer, staff and supervisor login","इंजीनियर, स्टाफ और सुपरवाइजर लॉगिन")}</a></div>
             {error && <p className="error">{error}</p>}
           </div>
         </div>

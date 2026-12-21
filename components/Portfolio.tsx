@@ -6,6 +6,42 @@ import {
   type CustomerView,
   customerAPI,
 } from "../domain/customer";
+// Keep uploads below the hosted request limit even after base64 encoding.
+export async function mediaData(file: File, allowVideo: boolean) {
+  if (!file?.size || file.size > 12000000) throw Error("FILE");
+  if (file.type === "video/mp4" && allowVideo && file.size <= 3000000) {
+    return new Promise<string>((ok, fail) => {
+      const r = new FileReader();
+      r.onerror = fail;
+      r.onload = () => ok(String(r.result).split(",")[1]);
+      r.readAsDataURL(file);
+    });
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
+    throw Error("FILE");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const ratio = Math.min(
+      1,
+      1440 / Math.max(img.naturalWidth, img.naturalHeight),
+    );
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL("image/jpeg", 0.89).split(",")[1];
+    if (!data || data.length > 3900000) throw Error("FILE");
+    return data;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 type L = (en: string, hi: string) => string;
 function Stars({ n }: { n: number }) {
   return (
@@ -108,7 +144,7 @@ export function ManageWork({
 }: {
   data: Inbox;
   l: L;
-  run: (v: object) => Promise<void>;
+  run: (v: object) => Promise<boolean>;
   busy: boolean;
 }) {
   const [error, warn] = useState(""),
@@ -137,25 +173,19 @@ export function ManageWork({
               wait(true);
               warn("");
               try {
-                if (!file?.size || file.size > 5000000) throw Error();
-                const photo = await new Promise<string>((ok, fail) => {
-                  const r = new FileReader();
-                  r.onload = () => ok(String(r.result).split(",")[1]);
-                  r.onerror = fail;
-                  r.readAsDataURL(file);
-                });
-                await run({
+                const photo = await mediaData(file, true);
+                const saved = await run({
                   op: "sample",
                   title: f.get("title"),
                   consent: f.has("permission"),
                   photo,
                 });
-                el.reset();
+                if (saved) el.reset();
               } catch {
                 warn(
                   l(
-                    "Choose a photo or MP4 under 5 MB.",
-                    "5 MB तक की फ़ोटो या MP4 वीडियो चुनें।",
+                    "Choose a photo up to 12 MB or MP4 up to 3 MB.",
+                    "12 MB तक की फ़ोटो या 3 MB तक का MP4 वीडियो चुनें।",
                   ),
                 );
               } finally {
@@ -177,7 +207,10 @@ export function ManageWork({
               />
             </label>
             <label className="field">
-              {l("Photo or MP4 · up to 5 MB", "फ़ोटो या MP4 वीडियो · 5 MB तक")}
+              {l(
+                "Photo up to 12 MB or MP4 up to 3 MB",
+                "फ़ोटो 12 MB या MP4 वीडियो 3 MB तक",
+              )}
               <input
                 name="media"
                 type="file"
