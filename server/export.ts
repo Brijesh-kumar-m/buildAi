@@ -18,6 +18,7 @@ const sourceFiles = [
   "app/portfolio/page.tsx",
   "app/portfolio/portfolio.css",
   "components/Showcase.tsx",
+  "components/WhatsAppIcon.tsx",
   "domain/portfolio.ts",
   "public/verandah.webp",
   "public/verandah-mobile.webp",

@@ -671,9 +671,14 @@
   color: #d0dfef;
 }
 .pf .pfWhatsApp {
+  white-space: nowrap;
   background: #25d366;
   color: #062f26;
   font-weight: 730;
+}
+.pfButtons .pfCta.pfWhatsApp,
+.pfEnquiry .pfCta.pfWhatsApp {
+  padding-block: 6px;
 }
 .pf .pfWhatsApp:hover {
   color: #062f26;

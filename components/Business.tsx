@@ -1,5 +1,6 @@
 import { ManageWork, mediaData } from "./Portfolio";
 import { introduction } from "../domain/portfolio";
+import WhatsAppIcon from "./WhatsAppIcon";
 import ShareQR from "./ShareQR";
 import { useEffect, useState } from "react";
 import {
@@ -7,7 +8,6 @@ import {
   Share2,
   Copy,
   ChevronRight,
-  MessageCircle,
   RefreshCw,
   ArrowUpRight,
 } from "lucide-react";
@@ -56,7 +56,7 @@ export function ShareCard({
           rel="noopener noreferrer"
           href={"https://wa.me/?text=" + encodeURIComponent(text + " " + url)}
         >
-          <MessageCircle size={17} />
+          <WhatsAppIcon />
           WhatsApp
         </a>
         <button
