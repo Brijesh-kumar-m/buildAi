@@ -30,8 +30,8 @@ export function ShareCard({
     (link === "portfolio" ? "/portfolio" : "/recommend#" + link);
   const text = hi
     ? name +
-      " से घर बनवाने की बात करनी हो तो यहाँ इनका काम देखें और बात करने के लिए अपना नंबर छोड़ें।"
-    : "Planning a home? See " + name + "'s work and request a call.";
+      " से घर बनवाने या मरम्मत के बारे में बात करें। डिज़ाइन देखने और फ़ोन का समय बताने के लिए लिंक खोलें।"
+    : "Planning home improvements or a new house? See " + name + "'s work and request a call.";
   return (
     <div className="shareBuilder">
       <strong>
@@ -40,7 +40,7 @@ export function ShareCard({
             ? "आपका परिचय लिंक"
             : "Your business link"
           : hi
-            ? "किसी परिचित को घर बनवाना है?"
+            ? "किसी परिचित को घर का काम करवाना है?"
             : "Know someone building a home?"}
       </strong>
       <p>
@@ -219,6 +219,11 @@ export default function Business() {
                   {l("View website", "ग्राहक का पेज देखें")}{" "}
                   <ArrowUpRight size={16} />
                 </a>
+                <div>
+                  <a className="textlink" target="_blank" rel="noopener noreferrer" href="/portfolio#card">
+                    {l("Get visiting card (PNG or PDF)", "विज़िटिंग कार्ड सेव करें (PNG या PDF)")} <ArrowUpRight size={16}/>
+                  </a>
+                </div>
                 <p>
                   {card?.listed
                     ? l(

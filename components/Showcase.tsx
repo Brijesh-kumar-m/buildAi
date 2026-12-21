@@ -25,7 +25,7 @@ import {
   FileCheck2,
 } from "lucide-react";
 import { customerAPI, type Card } from "../domain/customer";
-import { introduction } from "../domain/portfolio";
+import { introduction, houseMark } from "../domain/portfolio";
 import { PublicWork } from "./Portfolio";
 import "../app/portfolio/portfolio.css";
 
@@ -60,12 +60,9 @@ function Mark() {
       fill="currentColor"
     >
       <circle cx="44" cy="15" r="11" fill="#f88725" />
-      <path d="M1 32 25 9l14 13 5-4 19 18h-9L44 26l-5 5-14-13L10 32z" />
-      <path d="M9 35 25 21l16 15v17H9zM45 34l9 8v11h-9z" />
-      <path
-        fill="white"
-        d="M19 36h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z"
-      />
+      <path d={houseMark.roof} />
+      <path d={houseMark.walls} />
+      <path fill="white" d={houseMark.window} />
     </svg>
   );
 }

@@ -1,3 +1,4 @@
+import { houseMark } from "../domain/portfolio";
 import { QRCodeCanvas } from "qrcode.react";
 import { useRef } from "react";
 import { QrCode, Download } from "lucide-react";
@@ -11,7 +12,7 @@ export default function ShareQR({
   hi: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const title = hi ? "मकान बनाने के ठेकेदार" : "Home construction";
+  const title = hi ? "भवन निर्माण ठेकेदार" : "Home construction";
   const scan = hi ? "काम देखें और बात करें" : "See our work and request a call";
   async function save() {
     await document.fonts.ready;
@@ -19,28 +20,44 @@ export default function ShareQR({
     if (!qr) return;
     const result = document.createElement("canvas");
     result.width = 960;
-    result.height = 1170;
+    result.height = 1320;
     const ctx = result.getContext("2d")!;
     const family = getComputedStyle(qr).fontFamily;
-    ctx.fillStyle = "#174940";
-    ctx.fillRect(0, 0, 960, 1170);
+    const navy = "#102c50";
+    ctx.fillStyle = navy;
+    ctx.fillRect(0, 0, 960, 1320);
+    ctx.fillStyle = "#fff9ef";
+    ctx.fillRect(0, 0, 960, 302);
+    ctx.save();
+    ctx.translate(416, 14);
+    ctx.scale(2, 2);
+    ctx.fillStyle = "#fa8b29";
+    ctx.beginPath();
+    ctx.arc(44, 15, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = navy;
+    ctx.fill(new Path2D(houseMark.roof));
+    ctx.fill(new Path2D(houseMark.walls));
+    ctx.fillStyle = "white";
+    ctx.fill(new Path2D(houseMark.window));
+    ctx.restore();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffd5a3";
-    ctx.font = "500 38px " + family;
-    ctx.fillText(title, 480, 93, 880);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = navy;
     ctx.font = "700 62px " + family;
-    ctx.fillText(name, 480, 186, 880);
+    ctx.fillText(name, 480, 202, 880);
+    ctx.font = "500 36px " + family;
+    ctx.fillText(title, 480, 262, 880);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(qr, 120, 242, 720, 720);
+    ctx.drawImage(qr, 120, 366, 720, 720);
+    ctx.fillStyle = "#ffffff";
     ctx.font = "600 46px " + family;
-    ctx.fillText(scan, 480, 1050, 900);
-    ctx.fillStyle = "#ffe3bd";
-    ctx.font = "500 32px " + family;
+    ctx.fillText(scan, 480, 1182, 900);
+    ctx.fillStyle = "#ffb362";
+    ctx.font = "500 34px " + family;
     ctx.fillText(
       hi ? "फ़ोन का कैमरा खोलकर स्कैन करें" : "Scan with your phone camera",
       480,
-      1115,
+      1249,
     );
     const a = document.createElement("a");
     a.href = result.toDataURL("image/png");
@@ -56,6 +73,7 @@ export default function ShareQR({
         <strong>{name}</strong>
         <QRCodeCanvas
           value={url}
+          fgColor="#102c50"
           size={720}
           level="M"
           marginSize={4}
