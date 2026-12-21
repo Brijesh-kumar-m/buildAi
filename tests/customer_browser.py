@@ -1,5 +1,6 @@
 """Run on a disposable demo with no real people, links or outbound messages."""
 import os, tempfile
+from urllib.parse import unquote
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 url=os.getenv("URL","http://localhost:3000")
@@ -111,6 +112,12 @@ with sync_playwright() as pw:
   click(c,"दोबारा देखें")
   c.locator(".customerSign").wait_for()
   guest.goto(public)
+  wa=guest.locator(".pfFooter a.pfWhatsApp")
+  expect(wa.locator("svg path")).to_have_count(1)
+  expect(wa).to_have_css("background-color","rgb(37, 211, 102)")
+  assert public in unquote(wa.get_attribute("href"))
+  guest.locator(".pfCards img").first.scroll_into_view_if_needed()
+  guest.wait_for_function("document.querySelector('.pfCards img')?.currentSrc.endsWith('/verandah-mobile.webp')")
   guest.get_by_label("अगली तस्वीर").click()
   guest.get_by_label("तस्वीर बड़ी करें").click()
   guest.locator("dialog img").wait_for()

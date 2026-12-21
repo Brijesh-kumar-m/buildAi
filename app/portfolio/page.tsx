@@ -15,5 +15,17 @@ export const metadata = {
   },
 };
 export default function Portfolio() {
-  return <Showcase website />;
+  return (
+    <>
+      <link
+        rel="preload"
+        as="image"
+        type="image/webp"
+        media="(max-width: 760px)"
+        href="/verandah-mobile.webp"
+        fetchPriority="high"
+      />
+      <Showcase website />
+    </>
+  );
 }
