@@ -120,7 +120,14 @@ with sync_playwright() as pw:
   assert guest.evaluate("document.documentElement.scrollWidth<=innerWidth")
   fill(guest,name="उदाहरण ग्राहक",phone="9876543201",area="परीक्षण नगर",work="दो कमरे वाला घर")
   guest.locator("[name=consent]").check()
-  assert guest.locator("label.checkbox").bounding_box()["width"]>240
+  # A fixed-size checkbox style used to squeeze the full label over the CTA and footer.
+  assert guest.locator("[name=consent]").evaluate("""input => {
+    const label=input.closest("label"), form=input.form;
+    const rect=label.getBoundingClientRect();
+    const submit=form.querySelector("button.pfCta").getBoundingClientRect();
+    return rect.width >= form.clientWidth - 1 && label.scrollHeight <= label.clientHeight + 1
+      && rect.bottom <= submit.top && submit.bottom <= document.querySelector(".pfFooter").getBoundingClientRect().top;
+  }""")
   guest.evaluate("window.scrollTo(0,400)")
   snap(guest,"recommend")
   click(guest,"फ़ोन करने के लिए कहें")

@@ -638,13 +638,15 @@ function Enquiry({
           )}
         />
       </label>
-      <label className="checkbox">
+      <label className="pfConsent">
         <input name="consent" type="checkbox" required />
-        {l(
-          "Share these details and allow a call from ",
-          "मैं अपनी जानकारी साझा करने और फ़ोन पर बात करने की अनुमति देता हूँ · ",
-        )}
-        {name}
+        <span>
+          {l(
+            "Share these details and allow a call from ",
+            "मैं अपनी जानकारी साझा करने और फ़ोन पर बात करने की अनुमति देता हूँ · ",
+          )}
+          {name}
+        </span>
       </label>
       {error && (
         <p role="alert">
