@@ -8,6 +8,9 @@ import {
   Check,
   CheckCircle,
   ClipboardList,
+  Download,
+  FileText,
+  QrCode,
   HardHat,
   House,
   Images,
@@ -28,14 +31,12 @@ import "../app/portfolio/portfolio.css";
 type L = (en: string, hi: string) => string;
 type Photo = { src: string; title: string; note: string; example: boolean };
 function jump(id: string) {
-  document
-    .getElementById(id)
-    ?.scrollIntoView({
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-      block: "start",
-    });
+  document.getElementById(id)?.scrollIntoView({
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+    block: "start",
+  });
 }
 export default function Showcase({ website = false }: { website?: boolean }) {
   const [hi, language] = useState(true),
@@ -209,6 +210,12 @@ function Site({
   useEffect(() => {
     document.title = card.name + " · " + card.area;
   }, [card.name, card.area]);
+  // The printed card points only to the stable public website, never a referral.
+  const publicSite = route === "portfolio";
+  useEffect(() => {
+    if (publicSite && location.hash === "#card")
+      document.getElementById("card")?.scrollIntoView({ block: "center" });
+  }, [publicSite]);
   async function share() {
     if (navigator.share)
       try {
@@ -247,6 +254,12 @@ function Site({
           <button onClick={() => jump("pfSteps")}>
             {l("How we work", "काम का तरीका")}
           </button>
+          {publicSite && (
+            <a href="#card">
+              <QrCode size={16} />
+              {l("QR card", "QR कार्ड")}
+            </a>
+          )}
           <a href="/customer">
             <UserRound size={16} />
             {l("Customer login", "ग्राहक लॉगिन")}
@@ -467,6 +480,53 @@ function Site({
           clear={() => pick(undefined)}
         />
       </section>
+      {publicSite && (
+        <section
+          id="card"
+          className="pfWrap pfVisiting"
+          aria-labelledby="card-title"
+        >
+          <img
+            src="/manohar-babu-card.png"
+            alt={l(
+              "Manohar Babu, home construction in Mirzapur. Scan to open the portfolio.",
+              "मनोहर बाबू, भवन निर्माण ठेकेदार, मिर्ज़ापुर। पोर्टफोलियो खोलने के लिए QR स्कैन करें।",
+            )}
+            width={2100}
+            height={1200}
+            loading="lazy"
+          />
+          <div>
+            <h2 id="card-title">
+              {l("Digital visiting card", "डिजिटल विज़िटिंग कार्ड")}
+            </h2>
+            <p>
+              {l(
+                "Scan to open the portfolio. Save the image for WhatsApp or print the PDF.",
+                "QR स्कैन करने पर पोर्टफोलियो खुलेगा। WhatsApp के लिए तस्वीर और प्रिंट के लिए PDF सेव करें।",
+              )}
+            </p>
+            <div className="pfButtons">
+              <a
+                className="pfCta"
+                href="/manohar-babu-card.png"
+                download="Manohar-Babu.png"
+              >
+                <Download size={18} />
+                {l("Save image (PNG)", "तस्वीर सेव करें (PNG)")}
+              </a>
+              <a
+                className="pfOutline"
+                href="/manohar-babu-card.pdf"
+                download="Manohar-Babu.pdf"
+              >
+                <FileText size={18} />
+                {l("Print PDF", "प्रिंट के लिए PDF")}
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
       <div role="contentinfo" className="pfWrap pfFooter">
         <div>
           <strong>

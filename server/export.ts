@@ -20,6 +20,8 @@ const sourceFiles = [
   "components/Showcase.tsx",
   "domain/portfolio.ts",
   "public/verandah.webp",
+  "public/manohar-babu-card.png",
+  "public/manohar-babu-card.pdf",
   "server/gemini.mjs",
   "server/design.ts",
   "domain/design.ts",
