@@ -156,6 +156,7 @@ class Parts {
         };
       }
       const mesh = new T.InstancedMesh(geo, material, items.length);
+      mesh.userData.surface = style;
       mesh.userData.hits = items.map((v) => v.hit);
       items.forEach((item, i) => {
         mesh.setColorAt(i, item.color);

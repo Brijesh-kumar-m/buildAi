@@ -1,4 +1,4 @@
-import { useState, useRef, type RefObject } from "react";
+import { useEffect, useState, useRef, type RefObject } from "react";
 import { ArrowRight, Check, Download, ImagePlus, LoaderCircle, Sparkles, Wallet, X, Undo2 } from "lucide-react";
 import { useApp } from "./ui";
 import { type Building, type Room, roomName, area, fmt, openings, exterior } from "../domain/plan";
@@ -10,13 +10,14 @@ import { teamRequest } from "../domain/team";
 type Translate=(en:string,hi:string)=>string;
 function explain(e:unknown,l:Translate){
   switch((e as Error).message){
-    case "NO_MODEL": return l("Gemini is unavailable with this account or model.","इस खाते या मॉडल पर Gemini उपलब्ध नहीं है।");
-    case "AI_QUOTA":return l("Gemini quota reached. Check your plan before retrying.","Gemini की सीमा पूरी है। दोबारा कोशिश से पहले प्लान जाँचें।");
-    case "AI_ACCESS":return l("Check Gemini API key and model access.","Gemini Key और मॉडल की अनुमति जाँचें।");
+    case "NO_MODEL": return l("AI is unavailable with this account or model.","इस खाते या मॉडल पर AI उपलब्ध नहीं है।");
+    case "AI_QUOTA":return l("AI quota reached. Check your plan before retrying.","AI की सीमा पूरी है। दोबारा कोशिश से पहले प्लान जाँचें।");
+    case "AI_TIMEOUT":return l("The AI service took too long. No automatic retry.","AI सेवा से समय पर जवाब नहीं आया। अनुरोध अपने आप दोबारा नहीं भेजा जाएगा।");
+    case "AI_ACCESS":return l("Check AI API key and model access.","Google AI पर इस खाते की अनुमति जाँचें।");
     case "AUTH":return l("Sign in again.","फिर से लॉगिन करें।");
     case "PLAN":return l("Review the 2D plan first.","पहले 2D नक्शे में बताई कमियाँ देखें।");
     case "WAIT":return l("Please wait a minute before trying again.","एक मिनट बाद फिर कोशिश करें।");
-    default:return l("No usable response. Your draft is unchanged.","Gemini से साफ़ जवाब नहीं मिला। आपका डिज़ाइन सुरक्षित है।");
+    default:return l("No usable response. Your draft is unchanged.","AI से साफ़ जवाब नहीं मिला। आपका डिज़ाइन सुरक्षित है।");
   }
 }
 const views=["front","left","right"] as const;
@@ -53,8 +54,8 @@ export function DesignGuide({p,model,goal,choose,prices,invalid,index,finish,roo
   };
   async function ask(){
     if(pending||invalid||!confirm(l(
-      "Send plan measurements, finish choices, budget and rates to Google Gemini? Check the owner's permission. Usage may cost money.",
-      "मकान मालिक की अनुमति है? नक्शे के माप, चुनी सजावट, बजट और रेट Google Gemini को भेजें? नाम, पता और फ़ोटो नहीं भेजेंगे। शुल्क लग सकता है।"
+      "Send plan measurements, finish choices, budget and rates to Google AI? Check the owner's permission. Usage may cost money.",
+      "मकान मालिक की अनुमति है? नक्शे के माप, चुनी सजावट, बजट और रेट Google AI को भेजें? नाम, पता और फ़ोटो नहीं भेजेंगे। शुल्क लग सकता है।"
     )))return;
     wait(true);fail("");
     try{
@@ -79,17 +80,32 @@ export function DesignGuide({p,model,goal,choose,prices,invalid,index,finish,roo
       </div>
       <button className="btn sdAsk" type="button" disabled={invalid||pending||state.user.demo} onClick={ask}>
         {pending?<LoaderCircle className="photoSpin" size={17}/>:<Sparkles size={17}/>}
-        {pending?l("Reviewing…","जाँच रहे हैं…"):l("Ask Gemini","Gemini से सुझाव लें")}
+        {pending?l("Reviewing…","जाँच रहे हैं…"):l("Get design tips","डिज़ाइन सुझाव लें")}
       </button>
     </div>
-    <div className="sdHint"><span>{measured}</span>
+    <div className="sdHint">
+      <button type="button" className="textlink" onClick={()=>{
+        if(!document.querySelector(".sdPhoto"))goTab(0);
+        requestAnimationFrame(()=>document.querySelector(".sdPhoto")?.scrollIntoView({block:"start"}));
+      }}><ImagePlus size={16}/>{l("See the finished look","घर का फाइनल लुक देखें")} <ArrowRight size={14}/></button>
+      <span>{measured}</span>
       {(goal==="budget"||goal==="upkeep") && priceHint && quote &&
         <button type="button" className="textlink" onClick={()=>showPrice(quote.code)}>{l("Compare rates","रेट मिलाएँ")} <ArrowRight size={14}/></button>}
     </div>
-    {state.user.demo&&<small>{l("Gemini requires a private account.","Gemini के लिए अपना लॉगिन खोलें।")}</small>}
-    {error&&<small role="alert">{error}</small>}
+    {state.user.demo&&<small>{l("AI requires a private account.","AI के लिए अपना लॉगिन खोलें।")}</small>}
+    {error&&<>
+      <small role="alert">{error}</small>
+      <div className="sdResult"><b>{l("Tip from this plan","आपके नक्शे से सुझाव")}</b>
+        {goal==="comfort"?windowFt?
+          l("Leave the full window width clear of tall furniture.","खिड़की की पूरी चौड़ाई के सामने ऊँची अलमारी न रखें।"):
+          l("Check air circulation with the engineer before fixing furniture.","फ़र्नीचर तय करने से पहले इंजीनियर से हवा का रास्ता जाँचें।"):
+        goal==="character"?l("Try the Indian finish. Compare the wood and terracotta colours in daylight.","देसी लुक चुनें। लकड़ी और गेरुए रंग को दिन की रोशनी में मिलाकर देखें।"):
+        goal==="upkeep"?l("Compare washable paint quotes with the same number of coats and labour included.","धुलने वाले पेंट के रेट में बराबर कोट और मज़दूरी जोड़कर मिलाएँ।"):
+        l("Check two flooring quotes including laying, cuts and delivery.","दो दुकानों से फ़र्श का रेट लें। कटाई, बिछाई और ढुलाई भी जुड़वाएँ।")}
+      </div>
+    </>}
     {result&&<div className="sdResult" aria-live="polite">
-      <div className="buildRow"><b>Gemini · {goalsText[goal]}</b><button aria-label={l("Close advice","सुझाव बंद करें")} onClick={()=>put(undefined)}><X size={18}/></button></div>
+      <div className="buildRow"><b>{l("Design tips","डिज़ाइन सुझाव")} · {goalsText[goal]}</b><button aria-label={l("Close advice","सुझाव बंद करें")} onClick={()=>put(undefined)}><X size={18}/></button></div>
       <div className="sdIdeas">
         <article><b>{l("Exterior","बाहर")} · {theme(result.finish)}</b><p>{result.exterior}</p><button className="textlink" onClick={()=>goTab(0)}>{l("See elevation","बाहर देखें")} <ArrowRight size={14}/></button></article>
         <article><b>{roomName(selected,hi)} · {theme(result.roomFinish)}</b><p>{result.interior}</p><button className="textlink" onClick={()=>goTab(1)}>{l("View room","कमरा देखें")} <ArrowRight size={14}/></button></article>
@@ -133,7 +149,13 @@ export function CompareRates({model,prices,code,setCode,apply}:{
 }
 
 // Capture only the generated drawing. Never take a screenshot of the project.
-async function png(svg:SVGSVGElement){
+async function png(svg:SVGSVGElement,frame:string){
+  if(frame){
+    const img=new Image();img.src="data:image/jpeg;base64,"+frame;await img.decode();
+    const canvas=document.createElement("canvas");canvas.width=512;canvas.height=384;
+    canvas.getContext("2d")!.drawImage(img,0,0,512,384);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }
   const copy=svg.cloneNode(true) as SVGSVGElement;
   const wide=svg.viewBox.baseVal.width>=svg.viewBox.baseVal.height;
   const w=wide?512:384,h=wide?384:512;
@@ -147,51 +169,88 @@ async function png(svg:SVGSVGElement){
     return canvas.toDataURL("image/png").split(",")[1];
   }finally{URL.revokeObjectURL(src)}
 }
-export function Picture({projectId,model,goal,finish,room,side,target}:{
+export function Picture({projectId,model,goal,finish,room,side,target,children}:{
+  children:React.ReactNode;
   projectId:string;model:Building;goal:Goal;finish:number;room?:Room;side:number;target:RefObject<HTMLDivElement|null>;
 }){
   const {busy,l,save,hi,state}=useApp();
-  const [working,work]=useState(false),[error,fail]=useState(""),[photo,setPhoto]=useState(""),[saved,mark]=useState(false);
+  const [working,work]=useState(false),[error,fail]=useState(""),[photo,setPhoto]=useState(""),[saved,mark]=useState("");
+  const [frame,preview]=useState<string|null>(null);
+  const [view,show]=useState<"model"|"photo"|"drawing">("model");
+  useEffect(()=>{
+    const controller=new AbortController();
+    const {signal}=controller;
+    import("./FinalView").then(m=>signal.aborted?"":m.finalView(model,finish,side,room,signal))
+      .then(img=>{if(!signal.aborted)preview(img||"")})
+      .catch(()=>{if(!signal.aborted)preview("")});
+    return ()=>controller.abort();
+  },[model,room,side,finish]);
   const ref=useRef(false);
+  const photoArea=useRef<HTMLDivElement>(null);
   const name=room?roomName(room,hi):[l("Front","सामने"),l("Left","बायाँ"),l("Right","दायाँ")][side];
   async function generate(){
     const svg=target.current?.querySelector<SVGSVGElement>(room?"svg.roomPreview":"svg.facade");
     if(!svg||ref.current||!confirm(l(
-      "Send this drawing, its dimensions and style to Google Gemini? Owner permission required. Image generation can be billable.",
-      "इस दृश्य का चित्र, माप और स्टाइल Google Gemini को भेजें? मालिक की अनुमति ज़रूरी है। तस्वीर बनाने का शुल्क लग सकता है।"
+      "Send this drawing, its dimensions and style to Google AI? Owner permission required. Image generation can be billable.",
+      "इस दृश्य का चित्र, माप और स्टाइल Google AI को भेजें? मालिक की अनुमति ज़रूरी है। तस्वीर बनाने का शुल्क लग सकता है।"
     )))return;
     ref.current=true;work(true);fail("");
     try{
       const data=await teamRequest<{image:string;state:string}>("render",{
         projectId,space:room?.type??"Exterior",style:["modern","natural","indian"][finish],
-        reference:await png(svg),evening:false,externalConsent:true,
+        reference:await png(svg,frame||""),evening:false,externalConsent:true,
         drawing:{view:room?"room":views[side],width:room?.w??model.brief.width,depth:room?.h??model.brief.depth,
-          levels:model.floors.length,finish,goal}
+          levels:model.floors.length,finish,goal,perspective:!!frame}
       });
       if(data.state!=="ready"||!data.image)throw Error("AI_FAILED");
-      setPhoto(data.image);mark(false);
+      setPhoto(data.image);show("photo");
+      photoArea.current?.scrollIntoView({block:"start"});mark(prev=>prev==="photo"?"":prev);
     }catch(e){fail(explain(e,l))}finally{ref.current=false;work(false)}
   }
-  const src="data:image/jpeg;base64,"+photo;
+  const ai=view==="photo";
+  const current=ai?photo:view==="model"?frame:"";
+  const src="data:image/jpeg;base64,"+current;
+  const file=ai?"BuildAI-concept.jpg":"BuildAI-preview.jpg";
   async function keep(){
-    if(!photo||busy||saved)return;
+    if(!current||busy||saved===view)return;
     const id=await save({action:"save",projectId,kind:"document",
-      data:{date:today(),name:("AI · "+name+" · "+themes[finish].hi).slice(0,120),category:"Drawing",notes:l("AI style reference only. Check measurements in the plan.","सजावट की AI तस्वीर। असली माप नक्शे में जाँचें।")},
-      upload:{name:"BuildAI-concept.jpg",data:photo}});
-    if(id)mark(true);
+      data:{date:today(),name:((ai?"AI":"3D")+" · "+name+" · "+themes[finish].hi).slice(0,120),category:"Drawing",notes:l("Concept only. Check the approved plan.","अनुमानित लुक। माप मंज़ूर नक्शे में जाँचें।")},
+      upload:{name:file,data:current}});
+    if(id)mark(view);
   }
-  return <div className="sdPhoto">
+  return <div className="sdPhoto" ref={photoArea}>
     <div className="buildRow">
-      <button className="btn" disabled={working||busy||state.user.demo} onClick={generate}>
+      <b>{l("Home Preview","घर की झलक")} · {name}</b>
+      <div className="buildMini">
+        <button type="button" aria-pressed={view==="model"} onClick={()=>show("model")}>{l("3D look","3D लुक")}</button>
+        <button type="button" aria-pressed={view==="drawing"} onClick={()=>show("drawing")}>{l("Drawing","ड्रॉइंग")}</button>
+        {photo&&<button type="button" aria-pressed={ai} onClick={()=>show("photo")}>{l("AI photo","AI फ़ोटो")}</button>}
+      </div>
+    </div>
+    {view==="model"&&frame===null&&<div className="sdLoading" role="status"><LoaderCircle className="photoSpin"/>{l("Building your 3D preview…","नक्शे से 3D लुक तैयार हो रहा है…")}</div>}
+    {view==="model"&&frame===""&&<small>{l("3D unavailable on this device. Showing the drawing.","इस डिवाइस पर 3D नहीं खुला। ड्रॉइंग देख सकते हैं।")}</small>}
+    <div hidden={!!current||(view==="model"&&frame===null)}>{children}</div>
+    {current&&<>
+      <img src={src} alt={(ai?l("AI illustration","AI तस्वीर"):l("3D preview","3D झलक"))+" · "+name}/>
+      <small>{ai?l("AI concept. Details may differ. Save before switching designs.","AI का अनुमान है। माप और बारीकियाँ बदल सकती हैं। डिज़ाइन बदलने से पहले सेव करें।"):l("Free 3D preview from this plan. Surroundings are illustrative.","नक्शे से बनी मुफ़्त 3D झलक। आसपास का दृश्य उदाहरण है।")}</small>
+      <div className="actions"><a className="btn" href={src} download={file}><Download size={16}/>{l("Download","डाउनलोड")}</a>
+      <button className="btn" disabled={saved===view||busy} onClick={keep}>{saved===view?l("Saved to files","फ़ाइल में सेव है"):l("Save to site","साइट पर सेव करें")}</button></div>
+    </>}
+    <div className="sdGenerate">
+      <button className="btn primary" disabled={working||busy||state.user.demo||frame===null} onClick={generate}>
         {working?<LoaderCircle className="photoSpin" size={18}/>:<ImagePlus size={18}/>}
-        {working?l("Creating…","तस्वीर बन रही है…"):photo?l("Try again","फिर बनाएँ"):l("Create AI image","AI तस्वीर बनाएँ")}
+        {working?l("Creating…","तस्वीर बन रही है…"):photo?l("New AI photo","नई AI फ़ोटो बनाएँ"):l("Create realistic image","फ़ोटो जैसा लुक बनाएँ")}
       </button>
-      <small>{working?l("Stay on this view.","इसी दृश्य पर रुकें।"):l("Illustration only · May incur charges","सिर्फ़ लुक के लिए · शुल्क लग सकता है")}</small>
+      <small>{working?l("Stay on this view.","इसी दृश्य पर रुकें।"):l("Google AI · Only with your approval. Charges may apply.","Google AI · आपकी मंज़ूरी पर ही। शुल्क लग सकता है।")}</small>
     </div>
     {error&&<small role="alert">{error}</small>}
-    {photo&&<><img src={src} alt={l("AI illustration","AI तस्वीर")+" · "+name}/>
-      <div className="actions"><a className="btn" href={src} download="BuildAI-concept.jpg"><Download size={16}/>{l("Download","डाउनलोड")}</a>
-      <button className="btn primary" disabled={saved||busy} onClick={keep}>{saved?l("Saved to files","फ़ाइल में सेव है"):l("Save to site","साइट पर सेव करें")}</button></div>
-      <small>{l("Save before changing views. For construction use the approved drawing.","दृश्य बदलने से पहले तस्वीर सेव करें। निर्माण के लिए मंज़ूर नक्शा देखें।")}</small></>}
+    {!room&&<details className="sdSample">
+      <summary>{l("See a sample · 3D to photo","नमूना देखें · 3D से फ़ोटो तक")}</summary>
+      <p>{l("Example from a three-storey demo house. Your own design will vary.","यह तीन मंज़िल के डेमो घर का उदाहरण है। आपकी साइट का लुक अलग होगा।")}</p>
+      <div>
+        <figure><img loading="lazy" src="/preview-example.webp" alt={l("Demo 3D view","डेमो का 3D दृश्य")}/><figcaption>{l("3D preview","3D झलक")}</figcaption></figure>
+        <figure><img loading="lazy" src="/finished-example.webp" alt={l("Demo photo concept","डेमो की AI तस्वीर")}/><figcaption>{l("Illustrative AI finish","AI से बना नमूना")}</figcaption></figure>
+      </div>
+    </details>}
   </div>
 }

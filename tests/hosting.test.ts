@@ -138,6 +138,7 @@ test("Design advice uses the actual draft, checks consent and never sends person
       assert.ok(String(url).startsWith("https://generativelanguage.googleapis.com/"));
       const raw=String(init?.body);
       for(const name of [p.id,"PersonalHouse","PrivateClient","SecretRoomName",owner.email]) assert.ok(!raw.includes(name));
+      assert.equal(JSON.parse(raw).generationConfig.thinkingConfig.thinkingBudget,0);
       const data=JSON.parse(JSON.parse(raw).contents[0].parts[0].text.split("\n").at(-1));
       assert.equal(data.estimateINR,designValue({prices}));
       assert.equal(data.selected.widthFt,model.floors[0][0].w);
@@ -161,6 +162,10 @@ test("Design advice uses the actual draft, checks consent and never sends person
     assert.deepEqual(prices,before);
     global.fetch=async()=>new Response("",{status:429});
     await assert.rejects(designAdvice(token,input),/AI_QUOTA/);
+    const previous=calls;
+    global.fetch=async()=>{calls++;throw new DOMException("elapsed","TimeoutError")};
+    await assert.rejects(designAdvice(token,input),/AI_TIMEOUT/);
+    assert.equal(calls,previous+1);
   }finally{delete process.env.BUILDAI_GEMINI_KEY;global.fetch=original}
 });
 
@@ -171,7 +176,7 @@ test("Image generation returns the completed elevation in the same request and a
   const projectId=snapshot(token).projects[0].id;
   const png=await sharp({create:{width:512,height:384,channels:3,background:"blue"}}).png().toBuffer();
   const input={projectId,reference:png.toString("base64"),space:"Exterior",style:"indian",evening:false,externalConsent:true,
-    drawing:{view:"front",width:30,depth:45,levels:3,finish:2,goal:"budget"}};
+    drawing:{view:"front",width:30,depth:45,levels:3,finish:2,goal:"budget",perspective:true}};
   const original=global.fetch;
   process.env.BUILDAI_GEMINI_KEY="mock";
   let count=0;
@@ -181,6 +186,7 @@ test("Image generation returns the completed elevation in the same request and a
       const body=String(init?.body);
       assert.match(String(url),/image/);
       assert.match(body,/Exactly 3 levels/);
+      assert.match(body,/Lock the camera angle/);
       assert.ok(!body.includes(projectId));
       return Response.json({candidates:[{content:{parts:[{inlineData:{data:png.toString("base64")}}]}}]});
     };
@@ -192,6 +198,9 @@ test("Image generation returns the completed elevation in the same request and a
     assert.ok(res.image?.startsWith("/9j/"));
     assert.equal(count,1);
     assert.throws(()=>renderStatus(token,res.id),/MISSING/);
+    global.fetch=async()=>{count++;throw new DOMException("elapsed","AbortError")};
+    await assert.rejects(submitRender(token,input),/AI_TIMEOUT/);
+    assert.equal(count,2);
   }finally{global.fetch=original;delete process.env.BUILDAI_GEMINI_KEY}
 });
 
@@ -211,13 +220,15 @@ test("Hindi and English design pages render personalised measurements and keep d
     const markup=()=>renderToStaticMarkup(createElement(Context.Provider,{value},
       createElement(Design,{p,model,letter:"A",restore:()=>false,onSave:()=>{}})));
     const html=markup();
-    assert.ok(html.includes(hi?"Gemini से सुझाव लें":"Ask Gemini"));
-    assert.ok(html.includes(hi?"AI तस्वीर बनाएँ":"Create AI image"));
+    assert.ok(html.includes(hi?"डिज़ाइन सुझाव लें":"Get design tips"));
+    assert.ok(html.includes(hi?"फ़ोटो जैसा लुक बनाएँ":"Create realistic image"));
     assert.ok(html.includes(hi?"रेट मिलाएँ":"Compare rates"));
     assert.ok(html.includes(model.brief.width+" × "+model.brief.depth));
     assert.ok(!html.includes("NaN"));
+    assert.doesNotMatch(html,/Gemini/i);
+    assert.ok(html.includes(hi?"घर की झलक":"Home Preview"));
     state.user.demo=true;
-    assert.ok(markup().includes(hi?"Gemini के लिए अपना लॉगिन खोलें":"Gemini requires a private account"));
+    assert.ok(markup().includes(hi?"AI के लिए अपना लॉगिन खोलें":"AI requires a private account"));
     state.user.demo=false;
   }
 });

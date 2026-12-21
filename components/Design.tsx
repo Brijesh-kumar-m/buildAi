@@ -302,10 +302,11 @@ export default function Design({
                   ))}
                 </div>
               </div>
+              <Picture key={p.id+canonical+goal+side+":"+finish} target={drawing} projectId={p.id} model={model} goal={goal} finish={finish} side={side}>
               <div className="bigFacade" ref={drawing}>
                 <Facade model={model} style={finish} side={side} />
               </div>
-              <Picture key={goal+side+":"+finish} target={drawing} projectId={p.id} model={model} goal={goal} finish={finish} side={side}/>
+              </Picture>
               <div className="buildGallery">
                 {themes.map((t, i) => (
                   <button
@@ -350,6 +351,7 @@ export default function Design({
                   </option>
                 ))}
               </select>
+              <Picture key={p.id+canonical+goal+key+":"+chosen} target={roomDrawing} projectId={p.id} model={model} goal={goal} room={r} finish={chosen} side={side}>
               <div className="buildInterior" ref={roomDrawing}>
                 <Interior r={r} style={chosen} />
                 <div>
@@ -363,7 +365,7 @@ export default function Design({
                     <p><strong>{l("Flooring","फ़र्श")} · {rs(line({quantity:fmt(r.w*r.h),rate:floorRate.rate}))}</strong> {l("included in total","कुल में शामिल")}</p>}
                 </div>
               </div>
-              <Picture key={goal+key+":"+chosen} target={roomDrawing} projectId={p.id} model={model} goal={goal} room={r} finish={chosen} side={side}/>
+              </Picture>
               {palette(chosen, (i) => {restoreLook(undefined);decorate({ ...rooms, [key]: i })})}
               <button
                 className="textlink"

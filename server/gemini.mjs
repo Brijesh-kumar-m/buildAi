@@ -23,9 +23,21 @@ export async function modelAvailability() {
 
 // Only retry model-not-found responses. Do not replay potentially billable requests.
 export async function generateContent(body, signal, image=false) {
+  try {
+    return await requestContent(body,signal,image);
+  } catch(error) {
+    if(signal.aborted || error?.name==="TimeoutError" || error?.name==="AbortError")throw Error("AI_TIMEOUT");
+    throw error;
+  }
+}
+async function requestContent(body,signal,image) {
   for (const id of models(image)) {
+    // Short structured advice needs no additional reasoning tokens on Flash 2.5.
+    const payload = id==="gemini-2.5-flash" && !image && body.generationConfig?.responseSchema
+      ? {...body,generationConfig:{...body.generationConfig,thinkingConfig:{thinkingBudget:0}}}
+      : body;
     const response=await fetch(base+"/"+id+":generateContent",{
-      method:"POST",redirect:"error",cache:"no-store",signal,headers:headers(),body:JSON.stringify(body)
+      method:"POST",redirect:"error",cache:"no-store",signal,headers:headers(),body:JSON.stringify(payload)
     });
     if(response.status===404) continue;
     if(response.status===429)throw Error("AI_QUOTA");

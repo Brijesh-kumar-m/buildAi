@@ -525,3 +525,15 @@
 .sdQuote .btn,.sdPhoto .btn,.sdResult .btn{white-space:normal;min-height:42px;height:auto;}
 .sdIdeas .textlink{min-height:38px;}
 .sdTotal,.sdIntro>div,.sdMeasure>div,.sdQuote label{min-width:0;overflow-wrap:anywhere;}
+.sdGenerate,.sdLoading{display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+.sdGenerate{border-top:1px solid #dbe6e3;padding-top:14px;}
+.sdGenerate small{flex:1 1 180px;}
+.sdLoading{justify-content:center;background:#f2f6f4;border-radius:12px;aspect-ratio:4/3;color:#165e53;}
+.sdPhoto img{width:100%;background:#f5f7f6;}
+.sdPhoto .actions{flex-wrap:wrap;}
+.sdPhoto .sdGenerate .btn.primary{background:#14675b;color:white;border:0;}
+.sdPhoto{scroll-margin-top:84px;}
+.sdSample summary{cursor:pointer;color:#13645a;font-size:14px;font-weight:650;padding-block:6px;}
+.sdSample>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;}
+.sdSample figure{margin:0;text-align:center;font-size:14px;}
+.sdSample img{aspect-ratio:4/3;}

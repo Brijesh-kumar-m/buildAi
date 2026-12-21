@@ -30,7 +30,7 @@ export function Vision({
         onClick={async () => {
           if (
             !confirm(
-              "क्या इस फ़ोटो को जाँच के लिए Google Gemini पर भेजने की अनुमति है? निजी जानकारी पहले छिपा लें।",
+              "क्या इस फ़ोटो को जाँच के लिए Google AI पर भेजने की अनुमति है? निजी जानकारी पहले छिपा लें।",
             )
           )
             return;
@@ -45,7 +45,7 @@ export function Vision({
               consent: true,
             });
             if (r.unavailable)
-              fail("डेमो में बंद है। निजी सर्वर पर Gemini की सेटिंग चाहिए।");
+              fail("डेमो में बंद है। निजी सर्वर पर AI की सेटिंग चाहिए।");
             else set(r);
           } catch {
             fail("फ़ोटो पढ़ी नहीं गई। जानकारी खुद भरें।");

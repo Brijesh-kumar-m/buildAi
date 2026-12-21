@@ -44,6 +44,7 @@ import { inspectImage } from "../../../server/vision";
 import { scanBill } from "../../../server/bill";
 import { z } from "zod";
 export const runtime = "nodejs";
+export const maxDuration = 120;
 const headers = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
@@ -69,7 +70,7 @@ function fail(e: unknown) {
     "HOST_SETUP",
     "SETUP_CODE",
     "NO_MODEL",
-    "AI_ACCESS", "AI_QUOTA", "AI_FAILED",
+    "AI_ACCESS", "AI_TIMEOUT", "AI_QUOTA", "AI_FAILED",
     "INVALID",
     "CONFLICT",
     "EXISTS",

@@ -174,8 +174,8 @@ export default function PhotoStudio({
       external &&
       !confirm(
         l(
-          "Share this 3D view and style with Google Gemini? Charges may apply. Continue only with the owner’s permission.",
-          "यह 3D दृश्य और स्टाइल Google Gemini को भेजें? खर्च लग सकता है। मकान मालिक की अनुमति हो तभी आगे बढ़ें।",
+          "Share this 3D view and style with Google AI? Charges may apply. Continue only with the owner’s permission.",
+          "यह 3D दृश्य और स्टाइल Google AI को भेजें? खर्च लग सकता है। मकान मालिक की अनुमति हो तभी आगे बढ़ें।",
         ),
       )
     )
@@ -292,7 +292,7 @@ export default function PhotoStudio({
                   : l("Day", "दिन")}
               </strong>
               <span>
-                {external ? "Google Gemini" : l("Local AI", "लोकल AI")}
+                {external ? l("Home Preview","घर की झलक") : l("Local AI", "लोकल AI")}
               </span>
             </div>
             <div className="photoFrame">
@@ -363,8 +363,8 @@ export default function PhotoStudio({
                     )
                   : external
                     ? l(
-                        "Only this 3D view and design description will go to Google Gemini after confirmation. Provider charges may apply.",
-                        "आपकी मंज़ूरी पर सिर्फ़ यह 3D दृश्य और डिज़ाइन का विवरण Google Gemini को जाएगा। खर्च लग सकता है।",
+                        "Only this 3D view and design description will go to Google AI after confirmation. Provider charges may apply.",
+                        "आपकी मंज़ूरी पर सिर्फ़ यह 3D दृश्य और डिज़ाइन का विवरण Google AI को जाएगा। खर्च लग सकता है।",
                       )
                     : l(
                         "Uses this view on your BuildAI server. No external image API. The plan and estimate stay unchanged. To change the view, close and choose another room or Exterior.",
@@ -375,11 +375,12 @@ export default function PhotoStudio({
               <div className="error" role="alert">
                 {available === false || error === "NO_MODEL"
                   ? l(
-                      "Image service unavailable. Check the Gemini image model or local installation.",
-                      "इस खाते में तस्वीर की सेवा नहीं मिली। Gemini इमेज मॉडल की सेटिंग जाँचें।",
+                      "Image service unavailable. Check the AI image model or local installation.",
+                      "इस खाते में तस्वीर की सेवा नहीं मिली। AI इमेज मॉडल की सेटिंग जाँचें।",
                     )
-                  : error==="AI_QUOTA"?l("Gemini image quota reached. Check the plan or try later.","तस्वीर बनाने की सीमा पूरी है। Gemini प्लान जाँचें या बाद में कोशिश करें।")
-                  : error==="AI_ACCESS"?l("Check Gemini image access.","इस Key पर Gemini की तस्वीर सेवा जाँचें।")
+                  : error==="AI_TIMEOUT"?l("The image took too long. No automatic retry.","तस्वीर समय पर नहीं मिली। अनुरोध फिर से नहीं भेजा गया।")
+                  : error==="AI_QUOTA"?l("AI image quota reached. Check the plan or try later.","तस्वीर बनाने की सीमा पूरी है। AI प्लान जाँचें या बाद में कोशिश करें।")
+                  : error==="AI_ACCESS"?l("Check AI image access.","इस Key पर AI की तस्वीर सेवा जाँचें।")
                   : error === "WAIT"
                     ? l(
                         "The renderer is busy. Try again shortly.",

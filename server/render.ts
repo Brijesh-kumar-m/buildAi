@@ -38,7 +38,7 @@ const spaces = {
   Kitchen:
     "modular kitchen interior with stone countertop, sink, wood cabinets and stove",
   Exterior:
-    "residential building exterior in India, contemporary house facade, balconies, street level architectural photo, blue sky, trees",
+    "residential building exterior in India, contemporary house facade, street level architectural photo",
 };
 const looks = {
   natural:
@@ -55,7 +55,7 @@ const request = z
     drawing:z.object({
       view:z.enum(["front","left","right","room"]),width:z.number().positive().max(500),
       depth:z.number().positive().max(500),levels:z.number().int().min(1).max(4),
-      finish:z.number().int().min(0).max(2),goal:z.enum(goals)
+      finish:z.number().int().min(0).max(2),goal:z.enum(goals),perspective:z.boolean().optional()
     }).strict().optional(),
     style: z.enum(["natural", "modern", "indian"]),
     evening: z.boolean(),
@@ -133,8 +133,9 @@ function prompt(job: Job) {
     "RAW real estate photograph",
     spaces[job.space],
     job.drawing?[
+      job.drawing.perspective?"Convert this 3D reference to a single professional photograph of the finished home. Lock the camera angle, framing, geometry, door and window positions. Retain the visible furniture and materials. Add realistic plaster grain, wood texture, reflections and natural contact shadows. No new openings, balconies or structures. No CGI or diagram.":"",
       job.drawing.view==="room"?
-        "Generate an eye-level realistic perspective based on the top-down room furniture plan, "+job.drawing.width+" by "+job.drawing.depth+" ft. Preserve the arrangement and access.":
+        (job.drawing.perspective?"Room dimensions ":"Generate an eye-level realistic perspective based on the top-down room furniture plan, ")+job.drawing.width+" by "+job.drawing.depth+" ft. Preserve the arrangement and access.":
         "Generate a street-level view of this "+job.drawing.view+" elevation. Exactly "+job.drawing.levels+" levels including ground. Plot "+job.drawing.width+" by "+job.drawing.depth+" ft. Preserve setbacks, railings, balcony and openings. No extra floors.",
       "Follow the supplied palette and "+themes[job.drawing.finish].detail[0],
       priorities[job.drawing.goal],"Mirzapur, Uttar Pradesh, India. No text, labels or watermarks."
@@ -152,7 +153,7 @@ async function generateExternal(job: Job, clean: Buffer) {
   try {
     const payload=await generateContent({
       contents:[{parts:[
-        {text:(job.drawing?"Visualise this architectural drawing. ":"Create one architectural visualisation of this supplied 3D view. Keep the camera, walls and openings. ") + prompt(job)},
+        {text:(job.drawing&&!job.drawing.perspective?"Visualise this architectural drawing. ":"Create one architectural visualisation of this supplied 3D view. Keep the camera, walls and openings. ") + prompt(job)},
         {inlineData:{mimeType:"image/png",data:clean.toString("base64")}}
       ]}],generationConfig:{responseModalities:["TEXT","IMAGE"]}
     },controller.signal,true);
@@ -300,7 +301,7 @@ export function startRender(token: string, body: unknown) {
   if (pool.size > 24) pool.delete(pool.keys().next().value!);
   job.pending = run(job, data)
     .catch((e) => {
-      job.failure=["AI_ACCESS","AI_QUOTA","NO_MODEL","FILE"].includes(e?.message)?e.message:"AI_FAILED";
+      job.failure=["AI_TIMEOUT","AI_ACCESS","AI_QUOTA","NO_MODEL","FILE"].includes(e?.message)?e.message:"AI_FAILED";
       if (job.state === "running") job.state = "failed";
     })
     .finally(() => {

@@ -11,7 +11,7 @@ export async function designAdvice(token:string,body:unknown){
   const data=facts(input,p.budget);
   const prompt=[
     "You are a residential finish consultant assisting a contractor in Mirzapur, Uttar Pradesh, India.",
-    "Reply only in "+(input.hi?"simple conversational Hindi in Devanagari for a local contractor":"plain English")+". No markdown. Use two short practical sentences per field.",
+    "Reply only in "+(input.hi?"simple conversational Hindi in Devanagari for a local contractor":"plain English")+". No markdown. One short practical sentence per field, up to 35 words each.",
     "Use this plot, orientation, floor count, selected room, budget and priority. Each field must refer to a relevant fact. A missing opening is unknown. Left/right/top/bottom are relative to the drawing, bottom faces the road.",
     "exterior: where to place a material, shade or colour on the selected view and why. interior: name the selected room type, its width and depth, one furnishing idea that leaves access clear. Choose finish and roomFinish from options by integer index. Keep the selected look if suitable.",
     "purchase: pick a supplied costCode for which to compare a second quote, name its item, what grade or inclusions to check and why given the actual estimate. These rates may be placeholders. No monetary amounts, percentages, promises of savings or invented market rates. The app displays exact costs separately.",
@@ -24,8 +24,8 @@ export async function designAdvice(token:string,body:unknown){
     costCode:{type:"STRING",enum:data.prices.map(x=>x.code)}
   };
   const payload=await generateContent({contents:[{parts:[{text:prompt}]}],generationConfig:{
-    temperature:0.32,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties,required:Object.keys(properties)}
-  }},AbortSignal.timeout(35000));
+    temperature:0.32,maxOutputTokens:1024,responseMimeType:"application/json",responseSchema:{type:"OBJECT",properties,required:Object.keys(properties)}
+  }},AbortSignal.timeout(60000));
   try{
     const text=payload.candidates[0].content.parts.filter((p:{thought?:boolean})=>!p.thought).map((p:{text?:string})=>p.text??"").join("");
     const result=adviceSchema.parse(JSON.parse(text));
