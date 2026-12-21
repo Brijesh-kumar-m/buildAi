@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
-  ArrowDown,
+  Menu,
+  Globe2,
+  PhoneCall,
   ArrowUpRight,
   ArrowRight,
   ArrowLeft,
@@ -13,7 +15,6 @@ import {
   QrCode,
   HardHat,
   House,
-  Images,
   MapPin,
   MessageCircle,
   Phone,
@@ -29,6 +30,94 @@ import { PublicWork } from "./Portfolio";
 import "../app/portfolio/portfolio.css";
 
 type L = (en: string, hi: string) => string;
+function services(l: L) {
+  return [
+    [
+      l("New home", "नया घर"),
+      l("From foundations to finishing", "नींव से फ़िनिशिंग तक"),
+    ],
+    [
+      l("Add a room", "कमरा जोड़ना"),
+      l("Bedroom, kitchen or bath", "बेडरूम, रसोई या बाथरूम"),
+    ],
+    [
+      l("Add a floor", "एक और मंज़िल"),
+      l("Plan an upper storey", "ऊपर की मंज़िल का काम"),
+    ],
+    [
+      l("Renovation", "मरम्मत और सजावट"),
+      l("Repairs, tiles or paint", "पुराना घर, टाइल्स या पुताई"),
+    ],
+  ];
+}
+function Mark() {
+  return (
+    <svg
+      width="58"
+      height="56"
+      viewBox="0 0 64 60"
+      aria-hidden="true"
+      fill="currentColor"
+    >
+      <circle cx="44" cy="15" r="11" fill="#f88725" />
+      <path d="M1 32 25 9l14 13 5-4 19 18h-9L44 26l-5 5-14-13L10 32z" />
+      <path d="M9 35 25 21l16 15v17H9zM45 34l9 8v11h-9z" />
+      <path
+        fill="white"
+        d="M19 36h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z"
+      />
+    </svg>
+  );
+}
+function WorkIcon({ index }: { index: number }) {
+  return (
+    <svg
+      className="pfCraft"
+      viewBox="0 0 64 60"
+      width="62"
+      height="58"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {
+        [
+          <g key="home">
+            <path fill="#fff" d="M9 51V28L30 9l21 19v23z" />
+            <path
+              fill="#ffaf52"
+              d="M3 29 30 5l12 11V9h7v13l9 8-4 4L30 13 7 34Z"
+            />
+            <path d="M16 51V34h10v17m7-17h11v9H33zM38.5 34v9M4 52h55" />
+            <circle cx="30" cy="24" r="3" />
+          </g>,
+          <g key="add">
+            <path fill="#fff" d="M7 18 32 6l24 11v25L31 55 7 43z" />
+            <path fill="#ffbc6b" d="M7 18 31 30v25L7 43Z" />
+            <path d="m7 18 24 12 25-13M31 30v25m-17-9V31l9 5v15M43 10v19M34 19h18" />
+            <circle cx="45" cy="18" r="12" fill="white" />
+            <path d="M45 12v12m-6-6h12" stroke="#dc5a10" strokeWidth="3" />
+          </g>,
+          <g key="floor">
+            <path fill="#fff" d="M10 53V29h44v24zm3-25V10h34v18" />
+            <path d="M5 53h54M17 53V38h10v15m8-15h12v9H35zm-15-11V16h17v11m-9-11v11M9 9h41" />
+            <path fill="#ffb760" d="M6 26h51v6H6z" />
+            <path d="M54 5v16M49 10l5-5 5 5" stroke="#dc5a10" strokeWidth="3" />
+          </g>,
+          <g key="roller" transform="rotate(-25 32 31)">
+            <rect x="9" y="8" width="39" height="15" rx="3" fill="#ffb45a" />
+            <path d="M48 15h6v14H30v8m-13-23h20" />
+            <rect x="26" y="36" width="8" height="20" rx="3" fill="white" />
+            <path d="M10 30q-6 8 0 8t0-8Z" fill="#ffb45a" />
+          </g>,
+        ][index]
+      }
+    </svg>
+  );
+}
 type Photo = { src: string; title: string; note: string; example: boolean };
 function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({
@@ -122,9 +211,25 @@ function Site({
 }) {
   const [slide, setSlide] = useState(0),
     [selected, pick] = useState<number>(),
+    [job, setJob] = useState(""),
+    [menu, setMenu] = useState(false),
+    [sent, done] = useState(false),
     [zoom, focus] = useState<Photo>(),
     [copied, copy] = useState(false);
   const lightbox = useRef<HTMLDialogElement>(null);
+  const jobs = services(l);
+  const jobName = job ? jobs[Number(job)][0] : "";
+  const navTo = (id: string) => {
+    setMenu(false);
+    jump(id);
+  };
+  useEffect(() => {
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenu(false);
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, []);
   const built: Photo[] = card.photo
     ? [
         {
@@ -179,8 +284,8 @@ function Site({
     (route === "portfolio" ? "/portfolio" : "/recommend#" + route);
   const text =
     l(
-      "Planning a home? See the designs and contact ",
-      "घर बनवाना है? डिज़ाइन देखें और बात करें · ",
+      "Planning a repair or a new home? Explore designs and talk to ",
+      "मरम्मत से लेकर नए घर तक। डिज़ाइन देखें और बात करें · ",
     ) +
     card.name +
     " · " +
@@ -192,14 +297,28 @@ function Site({
     card.phone +
     "?text=" +
     encodeURIComponent(
-      l(
-        "Hello, I would like to discuss building a home.",
-        "नमस्ते, मुझे घर बनवाने के बारे में बात करनी है।",
-      ) + (selected === undefined ? "" : " " + ideas[selected].title),
+      [
+        l(
+          "Hello, I would like to discuss some building work.",
+          "नमस्ते, मुझे घर के काम के बारे में बात करनी है।",
+        ),
+        jobName,
+        selected === undefined ? "" : ideas[selected].title,
+      ]
+        .filter(Boolean)
+        .join(" "),
     );
-  const call = () => jump("callback");
+  const call = () => {
+    setMenu(false);
+    done(false);
+    requestAnimationFrame(() => jump("callback"));
+  };
   const select = (i: number) => {
     pick(i);
+    call();
+  };
+  const chooseJob = (i: number) => {
+    setJob(String(i));
     call();
   };
   const open = (photo: Photo) => {
@@ -216,6 +335,11 @@ function Site({
     if (publicSite && location.hash === "#card")
       document.getElementById("card")?.scrollIntoView({ block: "center" });
   }, [publicSite]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => copy(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   async function share() {
     if (navigator.share)
       try {
@@ -233,94 +357,82 @@ function Site({
   }
   return (
     <>
-      <div role="banner" className="pfWrap pfHeader">
-        <div className="pfMark">
-          <svg viewBox="0 0 52 52" width="47" height="47" aria-hidden="true">
-            <path
-              d="M3 46V20L25 4l23 16v26H35V27l-10-7-9 7v19Z"
-              fill="#153f38"
-            />
-            <path d="M21 46V30l4-3 5 3v16Z" fill="#b85a31" />
-          </svg>
-          <div>
-            <b>{card.name}</b>
-            <small>{l("Home construction", "भवन निर्माण ठेकेदार")}</small>
+      <div role="banner" className="pfHeader">
+        <div className="pfWrap pfBar">
+          <div className="pfMark">
+            <Mark />
+            <div>
+              <b>{card.name}</b>
+              <small>{l("Home construction", "भवन निर्माण ठेकेदार")}</small>
+            </div>
           </div>
-        </div>
-        <div role="navigation" className="pfNav">
-          <button onClick={() => jump("pfIdeas")}>
-            {l("Designs", "डिज़ाइन")}
-          </button>
-          <button onClick={() => jump("pfSteps")}>
-            {l("How we work", "काम का तरीका")}
-          </button>
-          {publicSite && (
-            <a href="#card">
-              <QrCode size={16} />
-              {l("QR card", "QR कार्ड")}
-            </a>
-          )}
-          <a href="/customer">
-            <UserRound size={16} />
-            {l("Customer login", "ग्राहक लॉगिन")}
-          </a>
-        </div>
-        <div className="pfTools">
-          <button onClick={toggle}>{hi ? "English" : "हिंदी"}</button>
-          <button
-            className="pfOutline"
-            onClick={share}
-            aria-label={l("Share portfolio", "पोर्टफोलियो शेयर करें")}
+          <div
+            role="navigation"
+            id="builder-menu"
+            className={"pfNav" + (menu ? " isOpen" : "")}
           >
-            {copied ? <Check size={17} /> : <Share2 size={17} />}
-            <span>
-              {copied ? l("Copied", "कॉपी हुआ") : l("Share", "शेयर करें")}
-            </span>
-          </button>
-        </div>
-      </div>
-      <section className="pfWrap pfHero">
-        <div className="pfCopy">
-          <span className="pfKicker">
-            <MapPin size={17} />
-            {card.area}
-          </span>
-          <h1>
-            {l("Your home,", "आपका घर,")}
-            <br />
-            <em>{l("your way.", "आपके हिसाब से।")}</em>
-          </h1>
-          <p>{card.work}</p>
-          <div className="pfButtons">
-            <button className="pfCta" onClick={call}>
-              <Phone size={18} />
-              {l("Discuss your home", "घर की बात करें")}
+            <button onClick={() => navTo("services")}>
+              {l("Services", "हमारी सेवाएँ")}
+            </button>
+            {!!card.gallery?.length && (
+              <button onClick={() => navTo("pfWork")}>
+                {l("Our work", "हमारे काम")}
+              </button>
+            )}
+            <button onClick={() => navTo("pfIdeas")}>
+              {l("Home designs", "घर के डिज़ाइन")}
+            </button>
+            <button onClick={() => navTo("pfSteps")}>
+              {l("How we work", "काम का तरीका")}
+            </button>
+            {publicSite && (
+              <button onClick={() => navTo("card")}>
+                <QrCode size={17} />
+                {l("QR card", "विज़िटिंग कार्ड")}
+              </button>
+            )}
+            <a className="pfCompactLogin" href="/customer">
+              <UserRound size={17} />
+              {l("Customer login", "ग्राहक लॉगिन")}
+            </a>
+          </div>
+          <div className="pfTools">
+            <button onClick={toggle} className="pfLang">
+              <Globe2 size={17} />
+              {hi ? "English" : "हिंदी"}
             </button>
             <button
-              className="pfLink"
-              onClick={() => jump(card.gallery?.length ? "pfWork" : "pfIdeas")}
+              className="pfShare"
+              aria-label={l("Share portfolio", "पोर्टफोलियो शेयर करें")}
+              title={l("Share portfolio", "पोर्टफोलियो शेयर करें")}
+              onClick={share}
             >
-              {card.gallery?.length
-                ? l("See our work", "काम देखें")
-                : l("See designs", "डिज़ाइन देखें")}{" "}
-              <ArrowDown size={17} />
+              {copied ? <Check size={19} /> : <Share2 size={19} />}
+            </button>
+            {copied && (
+              <span role="status" className="pfCopied">
+                {l("Link copied", "लिंक कॉपी हो गया")}
+              </span>
+            )}
+            <a className="pfLogin" href="/customer">
+              <UserRound size={17} />
+              {l("Customer login", "ग्राहक लॉगिन")}
+            </a>
+            <button
+              className="pfMenu"
+              aria-controls="builder-menu"
+              aria-expanded={menu}
+              aria-label={l("Menu", "मेन्यू")}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
             </button>
           </div>
-          {card.phone && (
-            <div className="pfNumbers">
-              <a href={"tel:+91" + card.phone}>
-                <Phone size={16} />
-                {card.phone}
-              </a>
-              <a href={contact} target="_blank" rel="noreferrer">
-                <MessageCircle size={17} /> WhatsApp
-              </a>
-            </div>
-          )}
         </div>
+      </div>
+      <section className="pfHero" onClick={() => setMenu(false)}>
         <div className="pfHeroArt">
           <button
-            type="button"
             className="pfImage"
             onClick={() => open(current)}
             aria-label={l("Enlarge image", "तस्वीर बड़ी करें")}
@@ -335,34 +447,115 @@ function Site({
               <Expand size={18} />
             </span>
           </button>
-          <span className="pfBadge">
-            {current.example ? label : l("Our work", "हमारा काम")}
-          </span>
           <div className="pfSlide">
-            <div aria-live="polite">
-              <small>
-                {String(slide + 1).padStart(2, "0")} /{" "}
-                {String(photos.length).padStart(2, "0")}
-              </small>
+            <div aria-live="polite" className="pfCaption">
               <strong>{current.title}</strong>
+              <small>
+                {current.example ? label : l("Our work", "हमारा काम")}
+              </small>
             </div>
-            <div>
+            <div className="pfControls">
               <button
                 aria-label={l("Previous photo", "पिछली तस्वीर")}
                 onClick={() =>
                   setSlide((slide + photos.length - 1) % photos.length)
                 }
               >
-                <ArrowLeft />
+                <ArrowLeft size={19} />
               </button>
+              <span>
+                {slide + 1} / {photos.length}
+              </span>
               <button
                 aria-label={l("Next photo", "अगली तस्वीर")}
                 onClick={() => setSlide((slide + 1) % photos.length)}
               >
-                <ArrowRight />
+                <ArrowRight size={19} />
               </button>
             </div>
           </div>
+        </div>
+        <div className="pfWrap pfLead">
+          <div className="pfCopy">
+            <span className="pfKicker">
+              <MapPin size={18} />
+              {card.area}
+            </span>
+            <h1>
+              {l("From one room", "एक कमरे से लेकर")}
+              <br />
+              <em>
+                {l("to a whole home.", "पूरे घर तक।")}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 310 16"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M1 13 Q133 -9 308 10 Q126 5 11 16Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </em>
+            </h1>
+            <p>{card.work}</p>
+            <div className="pfButtons">
+              <button className="pfCta" onClick={call}>
+                <PhoneCall size={19} />
+                {l("Request a call", "काम की बात करें")}
+              </button>
+              <button
+                className="pfOutline"
+                onClick={() =>
+                  jump(card.gallery?.length ? "pfWork" : "pfIdeas")
+                }
+              >
+                {card.gallery?.length
+                  ? l("Our work", "काम देखें")
+                  : l("See designs", "डिज़ाइन देखें")}
+                <ArrowRight size={18} />
+              </button>
+            </div>
+            {card.phone && (
+              <div className="pfNumbers">
+                <a href={"tel:+91" + card.phone}>
+                  <Phone size={16} />
+                  {card.phone}
+                </a>
+                <a href={contact} target="_blank" rel="noreferrer">
+                  <MessageCircle size={17} /> WhatsApp
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <section className="pfWrap pfServices" id="services">
+        <div className="pfTitle">
+          <h2>{l("What do you need?", "क्या काम करवाना है?")}</h2>
+          <span>
+            {l(
+              "Select a service to request a call",
+              "काम चुनें और बात करने का समय बताएँ",
+            )}
+          </span>
+        </div>
+        <div className="pfOptions">
+          {jobs.map(([title, note], i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={job === String(i)}
+              onClick={() => chooseJob(i)}
+            >
+              <WorkIcon index={i} />
+              <span>
+                <b>{title}</b>
+                <small>{note}</small>
+              </span>
+              <ArrowUpRight size={20} />
+            </button>
+          ))}
         </div>
       </section>
       {(!!card.gallery?.length || !!card.reviews?.length) && (
@@ -370,6 +563,40 @@ function Site({
           <PublicWork card={card} l={l} />
         </div>
       )}
+      <section id="pfIdeas" className="pfWrap pfIdeas">
+        <div className="pfTitle">
+          <h2>{l("Explore home designs", "घर के डिज़ाइन देखें")}</h2>
+          <span>
+            {l(
+              "AI examples. Final plans depend on your site.",
+              "ये AI से बने नमूने हैं। आपका नक्शा साइट के माप से बनेगा।",
+            )}
+          </span>
+        </div>
+        <div className="pfCards">
+          {ideas.map((idea, i) => (
+            <article key={idea.src}>
+              <button
+                className="pfImage"
+                aria-label={idea.title}
+                onClick={() => open(idea)}
+              >
+                <img loading="lazy" src={idea.src} alt={idea.title} />
+                <span>
+                  <Expand size={17} />
+                </span>
+              </button>
+              <h3>{idea.title}</h3>
+              <p>{idea.note}</p>
+              <button className="pfLink" onClick={() => select(i)}>
+                {selected === i ? <Check size={17} /> : null}
+                {l("Ask about this style", "ऐसा काम चाहिए")}{" "}
+                <ArrowUpRight size={17} />
+              </button>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="pfBand" id="pfSteps">
         <div className="pfWrap">
           <h2>{l("How we work", "काम कैसे होगा")}</h2>
@@ -411,49 +638,13 @@ function Site({
           ))}
         </div>
       </section>
-      <section id="pfIdeas" className="pfWrap pfIdeas">
-        <span className="pfKicker">
-          <Images size={17} />
-          {l("Design inspiration", "डिज़ाइन के नमूने")}
-        </span>
-        <h2>{l("Which style feels like home?", "आपको कैसा घर पसंद है?")}</h2>
-        <p>
-          {l(
-            "These AI images are examples. Your plan and estimate depend on site measurements.",
-            "ये AI से बने नमूने हैं। आपका नक्शा और खर्च साइट की माप के बाद तय होगा।",
-          )}
-        </p>
-        <div className="pfCards">
-          {ideas.map((idea, i) => (
-            <article key={idea.src}>
-              <button
-                className="pfImage"
-                aria-label={idea.title}
-                onClick={() => open(idea)}
-              >
-                <img loading="lazy" src={idea.src} alt={idea.title} />
-                <span>
-                  <Expand size={17} />
-                </span>
-              </button>
-              <h3>{idea.title}</h3>
-              <p>{idea.note}</p>
-              <button className="pfLink" onClick={() => select(i)}>
-                {selected === i ? <Check size={17} /> : null}
-                {l("Ask about this style", "ऐसा काम चाहिए")}{" "}
-                <ArrowUpRight size={17} />
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
       <section className="pfWrap pfEnquiry" id="callback">
         <div>
           <span className="pfKicker">
             <Phone size={17} />
             {card.name}
           </span>
-          <h2>{l("Let’s talk about your plot", "अपने घर की बात करें")}</h2>
+          <h2>{l("Tell us about your project", "अपने काम की बात करें")}</h2>
           <p>
             {l(
               "Leave your number to request a call. A neighbourhood or village name is enough. Please skip your full address.",
@@ -478,6 +669,10 @@ function Site({
           route={route}
           idea={selected === undefined ? "" : ideas[selected].title}
           clear={() => pick(undefined)}
+          job={job}
+          setJob={setJob}
+          sent={sent}
+          done={done}
         />
       </section>
       {publicSite && (
@@ -494,7 +689,7 @@ function Site({
             )}
             width={2100}
             height={1200}
-            loading="lazy"
+            fetchPriority="low"
           />
           <div>
             <h2 id="card-title">
@@ -527,30 +722,40 @@ function Site({
           </div>
         </section>
       )}
-      <div role="contentinfo" className="pfWrap pfFooter">
-        <div>
-          <strong>
-            {l("Know someone planning a home?", "किसी परिचित को घर बनवाना है?")}
-          </strong>
-          <p>
-            {l(
-              "Share this public page with them.",
-              "उनके साथ यह पोर्टफोलियो शेयर करें।",
-            )}
-          </p>
-        </div>
-        <div className="pfButtons">
-          <a href={whatsapp} target="_blank" rel="noreferrer" className="pfCta">
-            <MessageCircle size={17} /> WhatsApp
-          </a>
-          <button className="pfOutline" onClick={share}>
-            <Share2 size={16} />
-            {copied ? l("Copied", "कॉपी हुआ") : l("Share", "शेयर करें")}
-          </button>
-          <a href="/customer" className="pfLink">
-            <UserRound size={16} />
-            {l("Customer login", "ग्राहक लॉगिन")}
-          </a>
+      <div className="pfEnd">
+        <div role="contentinfo" className="pfWrap pfFooter">
+          <div>
+            <strong>
+              {l(
+                "Know someone planning a project?",
+                "किसी परिचित को घर का काम करवाना है?",
+              )}
+            </strong>
+            <p>
+              {l(
+                "Share this public page with them.",
+                "उनके साथ यह पोर्टफोलियो शेयर करें।",
+              )}
+            </p>
+          </div>
+          <div className="pfButtons">
+            <a
+              href={whatsapp}
+              target="_blank"
+              rel="noreferrer"
+              className="pfCta"
+            >
+              <MessageCircle size={17} /> WhatsApp
+            </a>
+            <button className="pfOutline" onClick={share}>
+              <Share2 size={16} />
+              {copied ? l("Copied", "कॉपी हुआ") : l("Share", "शेयर करें")}
+            </button>
+            <a href="/customer" className="pfLink">
+              <UserRound size={16} />
+              {l("Customer login", "ग्राहक लॉगिन")}
+            </a>
+          </div>
         </div>
       </div>
       <dialog
@@ -586,17 +791,41 @@ function Enquiry({
   route,
   idea,
   clear,
+  job,
+  setJob,
+  sent,
+  done,
 }: {
   l: L;
   name: string;
   route: string;
   idea: string;
   clear: () => void;
+  job: string;
+  setJob: (v: string) => void;
+  sent: boolean;
+  done: (v: boolean) => void;
 }) {
   const [busy, wait] = useState(false),
-    [error, fail] = useState(""),
-    [sent, done] = useState(false);
-  const prefix = idea ? l("Design", "डिज़ाइन") + " · " + idea + "\n" : "";
+    [error, fail] = useState("");
+  const [when, chooseTime] = useState("");
+  const jobs = services(l);
+  const times = [
+    l("Morning", "सुबह"),
+    l("Afternoon", "दोपहर"),
+    l("Evening", "शाम"),
+  ];
+  const category = job ? jobs[Number(job)][0] : "";
+  const prefix = [
+    category,
+    idea ? l("Design", "डिज़ाइन") + " · " + idea : "",
+    when
+      ? l("Preferred call time · ", "फ़ोन का समय · ") + times[Number(when)]
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const detailLimit = 450 - prefix.length - 1;
   const [work, write] = useState("");
   if (sent)
     return (
@@ -611,8 +840,6 @@ function Enquiry({
           type="button"
           className="pfLink"
           onClick={() => {
-            write("");
-            clear();
             done(false);
           }}
         >
@@ -625,6 +852,13 @@ function Enquiry({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
+        if (
+          work.length > detailLimit ||
+          (!category && !idea && work.trim().length < 2)
+        ) {
+          fail("WORK");
+          return;
+        }
         const data = new FormData(e.currentTarget);
         wait(true);
         fail("");
@@ -635,10 +869,14 @@ function Enquiry({
               name: data.get("name"),
               phone: data.get("phone"),
               area: data.get("area"),
-              work: prefix + work.trim(),
+              work: [prefix, work.trim()].filter(Boolean).join("\n"),
               consent: data.has("consent"),
             },
           });
+          clear();
+          setJob("");
+          chooseTime("");
+          write("");
           done(true);
         } catch (e) {
           fail((e as Error).message);
@@ -676,6 +914,40 @@ function Enquiry({
         {l("Locality or village", "मोहल्ला या गाँव")}
         <input name="area" required minLength={2} maxLength={100} />
       </label>
+      <div className="pfFields">
+        <label>
+          {l("Type of work", "काम चुनें")}
+          <select
+            value={job}
+            name="service"
+            onChange={(e) => setJob(e.target.value)}
+          >
+            <option value="">
+              {l("Other or undecided", "कुछ और या अभी तय नहीं")}
+            </option>
+            {jobs.map(([title], i) => (
+              <option key={i} value={i}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {l("When can we call?", "कब फ़ोन करें?")}
+          <select
+            value={when}
+            name="callTime"
+            onChange={(e) => chooseTime(e.target.value)}
+          >
+            <option value="">{l("Any time", "कभी भी")}</option>
+            {times.map((title, i) => (
+              <option key={i} value={i}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       {idea && (
         <button className="pfChoice" type="button" onClick={clear}>
           {idea}
@@ -684,17 +956,17 @@ function Enquiry({
       )}
       <label>
         {l("What would you like built?", "क्या काम करवाना है?")}
-        {idea ? l(" (optional)", " (चाहें तो)") : ""}
+        {idea || category ? l(" (optional)", " (चाहें तो)") : ""}
         <textarea
           name="work"
           value={work}
           onChange={(e) => write(e.target.value)}
-          maxLength={400}
+          maxLength={Math.min(400, detailLimit)}
           minLength={2}
-          required={!idea}
+          required={!idea && !category}
           placeholder={l(
-            "Plot size, rooms or good time to call",
-            "जैसे 20 × 50 में दो कमरे बनवाने हैं। शाम को फ़ोन करें।",
+            "For example, two rooms on a 20 × 50 ft plot",
+            "जैसे 20 × 50 फ़ुट के प्लॉट पर दो कमरे बनवाने हैं।",
           )}
         />
       </label>
@@ -702,22 +974,28 @@ function Enquiry({
         <input name="consent" type="checkbox" required />
         <span>
           {l(
-            "Share these details and allow a call from ",
-            "मैं अपनी जानकारी साझा करने और फ़ोन पर बात करने की अनुमति देता हूँ · ",
+            `I agree to share these details with ${name} and receive a call about this work.`,
+            `मेरी सहमति है कि ${name} को यह जानकारी मिले और वे इस काम के लिए मुझे फ़ोन करें।`,
           )}
-          {name}
         </span>
       </label>
       {error && (
         <p role="alert">
-          {error === "WAIT"
-            ? l("Please try again later.", "कुछ देर बाद फिर कोशिश करें।")
-            : error === "MISSING"
-              ? l("This page is no longer available.", "यह लिंक अब बंद है।")
+          {error === "WORK"
+            ? work.length > detailLimit
+              ? l("Shorten the description.", "काम का विवरण थोड़ा छोटा करें।")
               : l(
-                  "Could not send. Check your details and connection.",
-                  "जानकारी नहीं पहुँची। नंबर और इंटरनेट जाँचकर फिर कोशिश करें।",
-                )}
+                  "Choose a service or describe the work.",
+                  "काम चुनें या दो शब्दों में बता दें।",
+                )
+            : error === "WAIT"
+              ? l("Please try again later.", "कुछ देर बाद फिर कोशिश करें।")
+              : error === "MISSING"
+                ? l("This page is no longer available.", "यह लिंक अब बंद है।")
+                : l(
+                    "Could not send. Check your details and connection.",
+                    "जानकारी नहीं पहुँची। नंबर और इंटरनेट जाँचकर फिर कोशिश करें।",
+                  )}
         </p>
       )}
       <button className="pfCta" disabled={busy}>
