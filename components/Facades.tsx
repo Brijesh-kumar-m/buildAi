@@ -1,5 +1,5 @@
 import { type Building, type Room, exterior, endX, endY } from "../domain/plan";
-import { wallParts, levelHeight } from "../domain/walls";
+import { wallParts, riseAt, baseAt, roofEdge } from "../domain/walls";
 import { themes } from "../domain/scope";
 import { Furniture } from "./Furniture";
 
@@ -14,22 +14,22 @@ export function Facade({
 }) {
   const { width, depth } = m.brief,
     W = side ? depth : width,
-    H = m.floors.length * levelHeight,
+    H = baseAt(m,m.floors.length),
     t = themes[style];
   const border = Math.max(W * 0.14, 4);
   const sky = style === 1 ? "#d9e5ed" : style === 2 ? "#f8e2ce" : "#dce9e6";
   return (
     <svg
       className="facade"
-      viewBox={[-border, -4, W + 2 * border, H + 7].join(" ")}
+      viewBox={[-border, -4-roofEdge(m), W + 2 * border, H + 7+roofEdge(m)].join(" ")}
       role="img"
       aria-label="Building elevation"
     >
       <rect
         x={-border}
-        y={-4}
+        y={-4-roofEdge(m)}
         width={W + 2 * border}
-        height={H + 7}
+        height={H + 7+roofEdge(m)}
         fill={sky}
       />
       <circle cx={W + border * 0.35} cy={1} r={2.5} fill="#fff9db" />
@@ -62,7 +62,9 @@ export function Facade({
           ))}
         </g>
       ))}
+      {!!m.brief.site?.plinth && <rect x={0} width={W} y={H-m.brief.site.plinth} height={m.brief.site.plinth} fill={t.dark}/>}
       {m.floors.map((rooms, f) => {
+        const h=riseAt(m,f);
         const edges = wallParts(m, f).filter((e) => e.alongX === !side);
         const project = (r: Room) =>
           side === 1 ? r.y : side === 2 ? depth - endY(r) : r.x;
@@ -70,7 +72,7 @@ export function Facade({
           side === 1 ? -r.x : side === 2 ? endX(r) : endY(r);
         const nearest = Math.max(...rooms.map(face));
         return (
-          <g key={f} transform={"translate(0 " + (H - (f + 1) * 10) + ")"}>
+          <g key={f} transform={"translate(0 " + (H - baseAt(m,f+1)) + ")"}>
             {[...rooms]
               .sort((a, b) => face(a) - face(b))
               .map((r) => {
@@ -106,18 +108,18 @@ export function Facade({
                   <g key={r.id} transform={"translate(" + pos + " 0)"}>
                     {!open && (
                       <>
-                        <rect width={span + 0.01} height={10} fill={t.wall} />
+                        <rect width={span + 0.01} height={h} fill={t.wall} />
                         {face(r) < nearest && (
                           <rect
                             width={span}
-                            height={10}
+                            height={h}
                             fill="#243132"
                             opacity={0.21}
                           />
                         )}
                         {wide > 0.72 && (
                           <g>
-                            <rect width={wide} height={10} fill={t.accent} />
+                            <rect width={wide} height={h} fill={t.accent} />
                             {style === 0 ? (
                               Array.from(
                                 { length: Math.floor(wide / 0.37) },
@@ -126,7 +128,7 @@ export function Facade({
                                     key={j}
                                     x={0.12 + j * 0.37}
                                     width={0.09}
-                                    height={10}
+                                    height={h}
                                     fill={t.dark}
                                     opacity={0.55}
                                   />
@@ -138,7 +140,7 @@ export function Facade({
                                   key={j}
                                   d={
                                     "M0 " +
-                                    j * 1.25 +
+                                    j * h/8 +
                                     "l" +
                                     wide / 2 +
                                     " .59 " +
@@ -154,14 +156,14 @@ export function Facade({
                               <rect
                                 x={wide * 0.63}
                                 width={wide * 0.37}
-                                height={10}
+                                height={h}
                                 fill={t.dark}
                               />
                             )}
                           </g>
                         )}
                         {parts.map((e, j) => (
-                          <g key={j} transform={"translate(" + e.x0 + " 0)"}>
+                          <g key={j} transform={"translate(" + e.x0 + " "+ (h-10)+")"}>
                             {e.kind === "window" ? (
                               <>
                                 <rect
@@ -232,7 +234,7 @@ export function Facade({
                           </g>
                         ))}
                         {free > 3.5 && (
-                          <g transform={"translate(" + start + " 0)"}>
+                          <g transform={"translate(" + start + " "+ (h-10)+")"}>
                             <rect
                               y="1.45"
                               width={free}
@@ -283,9 +285,9 @@ export function Facade({
                         />
                         {f === m.floors.length - 1 && (
                           <rect
-                            y={-1.32}
+                            y={-roofEdge(m)-0.17}
                             width={span}
-                            height={1.15}
+                            height={roofEdge(m)}
                             fill={t.wall}
                           />
                         )}
@@ -294,14 +296,14 @@ export function Facade({
                     {open && f > 0 && (
                       <>
                         <rect
-                          y={7}
+                          y={h-3}
                           width={span}
                           height={3}
                           fill="#98c1ca"
                           opacity={0.68}
                         />
                         <rect
-                          y={6.93}
+                          y={h-3.07}
                           width={span}
                           height={0.16}
                           fill={t.dark}
@@ -310,7 +312,7 @@ export function Facade({
                           <rect
                             key={j}
                             x={j * 3}
-                            y={7}
+                            y={h-3}
                             width={0.12}
                             height={3}
                             fill={t.dark}
@@ -319,7 +321,7 @@ export function Facade({
                       </>
                     )}
                     {r.type === "Parking" && span > 6 && side === 0 && (
-                      <g transform={"translate(" + span / 2 + " 9.5)"}>
+                      <g transform={"translate(" + span / 2 + " "+(h-0.5)+")"}>
                         <path
                           d="M-3 0v-1.9l.6-.6.7-1.85h3.4l.7 1.85.6.6V0Z"
                           fill="#fafafa"
@@ -355,10 +357,10 @@ export function Facade({
                       f === 0 &&
                       m.floors.length > 1 &&
                       r.type === "Parking" && (
-                        <rect x={0.17} width={0.5} height={10} fill={t.dark} />
+                        <rect x={0.17} width={0.5} height={h} fill={t.dark} />
                       )}
                     <rect
-                      y={9.62}
+                      y={h-0.38}
                       x={-0.08}
                       width={span + 0.16}
                       height={0.38}

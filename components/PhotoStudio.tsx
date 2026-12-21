@@ -193,7 +193,8 @@ export default function PhotoStudio({
       update(fresh);
       compare(false);
       mark(false);
-      sessionStorage.setItem(storage, fresh.id);
+      if (fresh.state==='running') sessionStorage.setItem(storage, fresh.id);
+      else sessionStorage.removeItem(storage);
     } catch (e) {
       warn((e as Error).message);
     } finally {
@@ -374,9 +375,11 @@ export default function PhotoStudio({
               <div className="error" role="alert">
                 {available === false || error === "NO_MODEL"
                   ? l(
-                      "The server needs the local image model. See the installer in README.",
-                      "सर्वर पर इमेज मॉडल इंस्टॉल करना है। README में तरीका देखें।",
+                      "Image service unavailable. Check the Gemini image model or local installation.",
+                      "इस खाते में तस्वीर की सेवा नहीं मिली। Gemini इमेज मॉडल की सेटिंग जाँचें।",
                     )
+                  : error==="AI_QUOTA"?l("Gemini image quota reached. Check the plan or try later.","तस्वीर बनाने की सीमा पूरी है। Gemini प्लान जाँचें या बाद में कोशिश करें।")
+                  : error==="AI_ACCESS"?l("Check Gemini image access.","इस Key पर Gemini की तस्वीर सेवा जाँचें।")
                   : error === "WAIT"
                     ? l(
                         "The renderer is busy. Try again shortly.",
@@ -442,7 +445,7 @@ export default function PhotoStudio({
                   onClick={generate}
                 >
                   <Sparkles size={17} />
-                  {l("Generate photo", "तस्वीर बनाएँ")}
+                  {sending?l("Creating…","तस्वीर बन रही है…"):l("Generate photo", "तस्वीर बनाएँ")}
                 </button>
               )}
             </div>

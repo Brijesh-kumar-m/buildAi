@@ -113,3 +113,84 @@ test("Optional image service requires consent. Mock receives only image and fixe
     delete process.env.BUILDAI_GEMINI_KEY;
   }
 });
+
+test("Design advice uses the actual draft, checks consent and never sends personal fields or trusts suggested prices",async()=>{
+  const {auth,snapshot}=await import("../server/db");
+  const {designAdvice}=await import("../server/design");
+  const {fromProject}=await import("../domain/plan");
+  const {candidates}=await import("../domain/layout");
+  const {takeoff,designValue}=await import("../domain/scope");
+  const {priceComparison}=await import("../domain/design");
+  const {examples}=await import("../server/demo");
+  const token=auth("login",owner).session;
+  const p=snapshot(token).projects[0];
+  const model=candidates(fromProject(examples().projects[0]))[0];
+  model.floors[0][0].name="SecretRoomName";
+  const prices=takeoff(model).map(({code,quantity,rate})=>({code,quantity,rate}));
+  const input={projectId:p.id,model,roomIndex:0,finish:0,roomFinish:1,prices,hi:true,consent:true,side:"front",goal:"comfort"};
+  const expected={exterior:"Shade the front windows.",interior:"Keep the door path clear.",purchase:"Compare tile grade.",finish:2,roomFinish:1,costCode:"floor"};
+  const original=global.fetch;
+  let calls=0;
+  process.env.BUILDAI_GEMINI_KEY="mock";
+  try{
+    global.fetch=async(url,init)=>{
+      calls++;
+      assert.ok(String(url).startsWith("https://generativelanguage.googleapis.com/"));
+      const raw=String(init?.body);
+      for(const name of [p.id,"PersonalHouse","PrivateClient","SecretRoomName",owner.email]) assert.ok(!raw.includes(name));
+      const data=JSON.parse(JSON.parse(raw).contents[0].parts[0].text.split("\n").at(-1));
+      assert.equal(data.estimateINR,designValue({prices}));
+      assert.equal(data.selected.widthFt,model.floors[0][0].w);
+      assert.equal(data.floors.length,model.floors.length);
+      const answer=calls===1?expected:{...expected,rate:1};
+      return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(answer)}]}}]});
+    };
+    await assert.rejects(designAdvice("",input),/AUTH/);
+    await assert.rejects(designAdvice(token,{...input,consent:false}));
+    await assert.rejects(designAdvice(token,{...input,projectId:crypto.randomUUID()}),/MISSING/);
+    await assert.rejects(designAdvice(token,{...input,prices:[]}),/INVALID/);
+    assert.equal(calls,0);
+    assert.deepEqual(await designAdvice(token,input),expected);
+    await assert.rejects(designAdvice(token,input),/AI_FAILED/);
+    const before=structuredClone(prices);
+    const option=priceComparison(prices,"floor",78.50)!;
+    assert.equal(option.total,designValue({prices:option.next}));
+    assert.equal(option.change,Math.round((option.total-designValue({prices}))*100)/100);
+    assert.ok(option.change<0);
+    assert.equal(priceComparison(prices,"floor",-3),undefined);
+    assert.deepEqual(prices,before);
+    global.fetch=async()=>new Response("",{status:429});
+    await assert.rejects(designAdvice(token,input),/AI_QUOTA/);
+  }finally{delete process.env.BUILDAI_GEMINI_KEY;global.fetch=original}
+});
+
+test("Image generation returns the completed elevation in the same request and accepts only a fixed drawing description",async()=>{
+  const {auth,snapshot}=await import("../server/db");
+  const {submitRender,renderStatus}=await import("../server/render");
+  const token=auth("login",owner).session;
+  const projectId=snapshot(token).projects[0].id;
+  const png=await sharp({create:{width:512,height:384,channels:3,background:"blue"}}).png().toBuffer();
+  const input={projectId,reference:png.toString("base64"),space:"Exterior",style:"indian",evening:false,externalConsent:true,
+    drawing:{view:"front",width:30,depth:45,levels:3,finish:2,goal:"budget"}};
+  const original=global.fetch;
+  process.env.BUILDAI_GEMINI_KEY="mock";
+  let count=0;
+  try{
+    global.fetch=async(url,init)=>{
+      count++;
+      const body=String(init?.body);
+      assert.match(String(url),/image/);
+      assert.match(body,/Exactly 3 levels/);
+      assert.ok(!body.includes(projectId));
+      return Response.json({candidates:[{content:{parts:[{inlineData:{data:png.toString("base64")}}]}}]});
+    };
+    await assert.rejects(submitRender(token,{...input,externalConsent:undefined}),/INVALID/);
+    await assert.rejects(submitRender(token,{...input,drawing:{...input.drawing,prompt:"bad"}}));
+    assert.equal(count,0);
+    const res=await submitRender(token,input);
+    assert.equal(res.state,"ready");
+    assert.ok(res.image?.startsWith("/9j/"));
+    assert.equal(count,1);
+    assert.throws(()=>renderStatus(token,res.id),/MISSING/);
+  }finally{global.fetch=original;delete process.env.BUILDAI_GEMINI_KEY}
+});

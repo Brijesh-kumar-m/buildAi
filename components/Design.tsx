@@ -1,5 +1,9 @@
+import { DesignGuide, CompareRates, Picture } from "./DesignGuide";
+import { type Goal } from "../domain/design";
+import { riseAt } from "../domain/walls";
+import { area, openings, exterior, hindiLevel } from "../domain/plan";
 import CustomerAccess from "./CustomerAccess";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Box,
   DraftingCompass,
@@ -49,7 +53,11 @@ export default function Design({
       ) ?? versions.find((d) => canonical === JSON.stringify(d.model));
   const [tab, set] = useState(0),
     [side, face] = useState(0),
-    [index, pick] = useState(0);
+    [index, pick] = useState(()=>Math.max(0,model.floors.flat().findIndex(x=>x.type==="Living")));
+  const [goal,choose]=useState<Goal>("budget"), [quote,setQuote]=useState("floor");
+  const [restoreStyle,restoreLook]=useState<{finish:number;rooms:Record<string,number>}>();
+  const drawing=useRef<HTMLDivElement>(null);
+  const roomDrawing=useRef<HTMLDivElement>(null);
   const [finish, paint] = useState(same?.finish ?? 0),
     [rooms, decorate] = useState<Record<string, number>>(same?.rooms ?? {});
   const list = model.floors.flatMap((rows, f) =>
@@ -76,6 +84,7 @@ export default function Design({
           rate,
       })),
   );
+  const [initialPrices]=useState(prices);
   const [name, rename] = useState(
     same?.name ?? p.name.slice(0, 120) + " · " + letter,
   );
@@ -96,6 +105,24 @@ export default function Design({
         Math.abs(x.rate * 100 - Math.round(x.rate * 100)) > 1e-5,
     );
   const total = invalid ? 0 : designValue({ prices });
+  const elevations=model.floors.map((_,i)=>riseAt(model,i));
+  const inside=fmt(model.floors.reduce((n,rooms)=>n+area(rooms),0));
+  const ranked=items.map((item,i)=>({item,value:invalid?0:line(prices[i])})).sort((a,b)=>b.value-a.value);
+  const access=openings(model.brief,model.floors[f],f).result.get(r.id);
+  const floorRate=prices.find(x=>x.code==="floor");
+  const floorQty=items.find(x=>x.code==="floor")?.quantity;
+  function rateSource(i:number){
+    const item=items[i],price=prices[i];
+    if(same?.prices[i]?.rate===price.rate)return l("Saved design","सेव किया रेट");
+    if(initialPrices[i]?.rate!==price.rate)return l("Your rate","आपका रेट");
+    if(versions[0]?.prices.some(x=>x.code===item.code&&x.rate===price.rate))return l("Last design","पिछला डिज़ाइन");
+    if(of(p,"boq").some(x=>[item.hi,item.en].includes(x.name)&&x.unit===item.unit&&x.rate===price.rate))return l("Site estimate","साइट की सूची");
+    return l("Example rate","उदाहरण रेट");
+  }
+  function compare(code:string){
+    setQuote(code);set(2);
+    requestAnimationFrame(()=>document.getElementById("quote-check")?.scrollIntoView({block:"center"}));
+  }
   const existing = of(p, "boq").some((r) => r.designId);
   const active = versions.find(
     (d) =>
@@ -127,6 +154,7 @@ export default function Design({
     if (id) {
       show("");
       accept(false);
+      restoreLook(undefined);
       set(3);
       onSave(id);
     }
@@ -244,6 +272,14 @@ export default function Design({
           );
         })}
       </div>
+      {tab!==3&&<DesignGuide key={JSON.stringify([p.id,p.budget,goal,prices,index,finish,chosen,side,hi])}
+        p={p} model={model} goal={goal} choose={choose} prices={prices} invalid={invalid} index={index}
+        finish={finish} roomFinish={chosen} side={side} showPrice={compare} goTab={set}
+        apply={a=>{restoreLook({finish,rooms});paint(a.finish);decorate({...rooms,[key]:a.roomFinish});set(tab===1?1:0)}} />}
+      {restoreStyle&&tab!==3&&<div className="sdUndo">
+        {l("Finish preview applied. Estimate unchanged.","सजावट बदलकर दिखाई है। रेट वही हैं।")}
+        <button className="textlink" onClick={()=>{paint(restoreStyle.finish);decorate(restoreStyle.rooms);restoreLook(undefined)}}>{l("Undo","वापस करें")}</button>
+      </div>}
       <div className="buildLayout">
         <div className="buildStack">
           {tab === 0 && (
@@ -266,16 +302,17 @@ export default function Design({
                   ))}
                 </div>
               </div>
-              <div className="bigFacade">
+              <div className="bigFacade" ref={drawing}>
                 <Facade model={model} style={finish} side={side} />
               </div>
+              <Picture key={goal+side+":"+finish} target={drawing} projectId={p.id} model={model} goal={goal} finish={finish} side={side}/>
               <div className="buildGallery">
                 {themes.map((t, i) => (
                   <button
                     key={i}
                     aria-label={hi ? t.hi : t.en}
                     aria-pressed={i === finish}
-                    onClick={() => paint(i)}
+                    onClick={() => {restoreLook(undefined);paint(i)}}
                   >
                     <Facade model={model} style={i} side={side} />
                     <span>
@@ -284,6 +321,12 @@ export default function Design({
                     </span>
                   </button>
                 ))}
+              </div>
+              <div className="sdMeasure">
+                {model.floors.map((rows,n)=><div key={n}>
+                  <b>{hi?hindiLevel(n):n?"Floor "+n:"Ground"}</b>
+                  <span>{area(rows)} {l("ft²","वर्ग फुट")} · {l("Height","ऊँचाई")} {elevations[n]} {l("ft","फुट")}</span>
+                </div>)}
               </div>
               <p>
                 {l(
@@ -303,11 +346,11 @@ export default function Design({
               >
                 {list.map(({ r, f, key }, i) => (
                   <option key={key} value={i}>
-                    {f ? "F" + f : "G"} · {roomName(r, hi)} · {r.w} × {r.h} ft
+                    {hi?hindiLevel(f):f ? "F" + f : "G"} · {roomName(r, hi)} · {r.w} × {r.h} ft
                   </option>
                 ))}
               </select>
-              <div className="buildInterior">
+              <div className="buildInterior" ref={roomDrawing}>
                 <Interior r={r} style={chosen} />
                 <div>
                   <h2>{roomName(r, hi)}</h2>
@@ -315,20 +358,16 @@ export default function Design({
                     {r.w} × {r.h} ft · {fmt(r.w * r.h)} ft²
                   </p>
                   <p>{themes[chosen].detail[hi ? 1 : 0]}</p>
-                  <p>
-                    {l(
-                      "Use moisture-resistant finishes in wet areas. Check door swings and furniture clearances.",
-                      "गीली जगहों पर नमी रोधी सजावट लें। दरवाज़े और फ़र्नीचर की जगह जाँचें।",
-                    )}
-                  </p>
+                  {!exterior(r.type)&&<p>{access?.window ? l("Window","खिड़की")+" · "+access.window.size+l(" ft wide"," फुट चौड़ी") : l("No window drawn here. Check ventilation.","इसमें खिड़की नहीं दिखी। हवा का रास्ता जाँचें।")}</p>}
+                  {!invalid&&floorRate&&floorQty===floorRate.quantity&&!exterior(r.type)&&r.type!=="Stairs"&&
+                    <p><strong>{l("Flooring","फ़र्श")} · {rs(line({quantity:fmt(r.w*r.h),rate:floorRate.rate}))}</strong> {l("included in total","कुल में शामिल")}</p>}
                 </div>
               </div>
-              {palette(chosen, (i) => decorate({ ...rooms, [key]: i }))}
+              <Picture key={goal+key+":"+chosen} target={roomDrawing} projectId={p.id} model={model} goal={goal} room={r} finish={chosen} side={side}/>
+              {palette(chosen, (i) => {restoreLook(undefined);decorate({ ...rooms, [key]: i })})}
               <button
                 className="textlink"
-                onClick={() =>
-                  decorate(Object.fromEntries(list.map((o) => [o.key, chosen])))
-                }
+                onClick={() => {restoreLook(undefined); decorate(Object.fromEntries(list.map((o) => [o.key, chosen])))}}
               >
                 {l("Apply finish to all rooms", "सभी कमरों में यही सजावट रखें")}
               </button>
@@ -336,11 +375,12 @@ export default function Design({
           )}
           {tab === 2 && (
             <section className="panel buildCard">
+              {!invalid && <CompareRates key={quote} model={model} code={quote} setCode={setQuote} prices={prices} apply={next=>{edit(next);accept(false)}}/>}
               <h2>{l("Measured quantities", "नक्शे से माप")}</h2>
               <p className="buildNotice">
                 {l(
-                  "Illustrative rates or your last saved rates. Edit for local prices. Assumes 10 ft walls. Excludes tax, site-specific work, furniture and contingency.",
-                  "उदाहरण या पिछले डिज़ाइन की दरें हैं। स्थानीय दरें भरें। दीवार 10 फुट मानी है। टैक्स, साइट के विशेष काम, फ़र्नीचर और अतिरिक्त खर्च शामिल नहीं हैं।",
+                  "Check unit rates locally. Wall areas use each level’s height. Excludes tax, site-specific work, furniture and contingency.",
+                  "स्थानीय रेट जाँचें। पुताई का हिसाब हर मंज़िल की ऊँचाई से है। टैक्स, साइट के विशेष काम, फ़र्नीचर और अतिरिक्त खर्च शामिल नहीं हैं।",
                 )}
               </p>
               <div>
@@ -349,14 +389,14 @@ export default function Design({
                   return (
                     <div key={it.code} className="priceLine">
                       <div>
-                        <strong>{hi ? it.hi : it.en}</strong>
+                        <strong>{hi ? it.hi : it.en}</strong> <span className="sdSource">{rateSource(i)}</span>
                         <small>
                           {hi
                             ? ((
                                 {
                                   floor: "सीढ़ियाँ छोड़कर फ़र्श",
                                   paint:
-                                    "अंदर की दीवारों की लंबाई × 10 फुट, खुली जगह घटाकर",
+                                    "दीवार की लंबाई × मंज़िल की ऊँचाई, खुली जगह घटाकर",
                                   door: "गेट और खुले रास्ते छोड़कर दरवाज़े",
                                   window: "खिड़कियों की कुल चौड़ाई × 5.23 फुट",
                                   bath: "बाथरूम की गिनती",
@@ -580,6 +620,7 @@ export default function Design({
                       className="textlink"
                       onClick={() => {
                         if (!restore(d.model, d.id)) return;
+                        restoreLook(undefined);
                         paint(d.finish);
                         decorate(d.rooms);
                         rename(d.name);
@@ -624,7 +665,7 @@ export default function Design({
             <div className="buildMoney">
               <small>{l("Preliminary cost", "शुरुआती अनुमान")}</small>
               <strong>{invalid ? "—" : rs(total)}</strong>
-              <small>{l("Before taxes", "टैक्स से पहले")}</small>
+              <small>{!invalid&&inside>0&&rs(Math.round(total/inside))+l(" / enclosed ft² · "," / वर्ग फुट अंदर · ")}{l("Before taxes", "टैक्स से पहले")}</small>
             </div>
             <div className="buildRow">
               {l("Budget", "बजट")}
@@ -642,6 +683,14 @@ export default function Design({
               {l("Actual spend", "वास्तविक खर्च")}
               <b>{rs(p.totals.spent)}</b>
             </div>
+            {!invalid&&total>0&&<div className="sdBreakdown">
+              <strong>{l("Largest costs","सबसे ज़्यादा खर्च")}</strong>
+              {ranked.slice(0,3).map(({item,value})=><button type="button" key={item.code} onClick={()=>compare(item.code)}>
+                <span>{hi?item.hi:item.en}<b>{rs(value)}</b></span>
+                <i><i style={{width:(value/total)*100+"%"}}/></i>
+              </button>)}
+              <small>{l("Tap a cost to compare rates.","दूसरा रेट मिलाने के लिए काम चुनें।")}</small>
+            </div>}
             {review(model).length > 0 && (
               <p className="warn">
                 {l("Review 2D warnings first", "2D नक्शे की चेतावनियाँ जाँचें")}

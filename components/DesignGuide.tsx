@@ -1,0 +1,180 @@
+import { useState, useRef, type RefObject } from "react";
+import { ArrowRight, Check, Download, ImagePlus, LoaderCircle, Sparkles, Wallet, X, Undo2 } from "lucide-react";
+import { useApp } from "./ui";
+import { type Building, type Room, roomName, area, fmt } from "../domain/plan";
+import { type Project, rupees as rs, line, round, today } from "../domain/model";
+import { themes, takeoff, designValue } from "../domain/scope";
+import { goals, type Goal, type Advice, type Prices, priceComparison } from "../domain/design";
+import { teamRequest } from "../domain/team";
+
+type Translate=(en:string,hi:string)=>string;
+function explain(e:unknown,l:Translate){
+  switch((e as Error).message){
+    case "NO_MODEL": return l("Gemini is unavailable with this account or model.","इस खाते या मॉडल पर Gemini उपलब्ध नहीं है।");
+    case "AI_QUOTA":return l("Gemini quota reached. Check your plan before retrying.","Gemini की सीमा पूरी है। दोबारा कोशिश से पहले प्लान जाँचें।");
+    case "AI_ACCESS":return l("Check Gemini API key and model access.","Gemini Key और मॉडल की अनुमति जाँचें।");
+    case "AUTH":return l("Sign in again.","फिर से लॉगिन करें।");
+    case "PLAN":return l("Review the 2D plan first.","पहले 2D नक्शे में बताई कमियाँ देखें।");
+    case "WAIT":return l("Please wait a minute before trying again.","एक मिनट बाद फिर कोशिश करें।");
+    default:return l("No usable response. Your draft is unchanged.","Gemini से साफ़ जवाब नहीं मिला। आपका डिज़ाइन सुरक्षित है।");
+  }
+}
+const views=["front","left","right"] as const;
+export function DesignGuide({p,model,goal,choose,prices,invalid,index,finish,roomFinish,side,apply,showPrice,goTab}:{
+  p:Project;model:Building;goal:Goal;choose:(g:Goal)=>void;prices:Prices;invalid:boolean;index:number;
+  finish:number;roomFinish:number;side:number;apply:(a:Advice)=>void;showPrice:(code:string)=>void;goTab:(n:number)=>void;
+}){
+  const {l,hi,state}=useApp();
+  const [pending,wait]=useState(false),[error,fail]=useState(""),[result,put]=useState<Advice>();
+  const selected=model.floors.flat()[index];
+  const areaFt=fmt(model.floors.reduce((n,rows)=>n+area(rows),0));
+  const total=invalid?0:designValue({prices});
+  const items=takeoff(model);
+  const gap=round(total-p.budget);
+  const activeItem=result?items.findIndex(x=>x.code===result.costCode):-1;
+  const goalsText={
+    budget:l("Lower cost","कम खर्च"),
+    comfort:l("Light & air","हवा और रोशनी"),
+    upkeep:l("Easy upkeep","कम देखभाल"),
+    character:l("Indian character","देसी लुक")
+  };
+  async function ask(){
+    if(pending||invalid||!confirm(l(
+      "Send plan measurements, finish choices, budget and rates to Google Gemini? Check the owner's permission. Usage may cost money.",
+      "मकान मालिक की अनुमति है? नक्शे के माप, चुनी सजावट, बजट और रेट Google Gemini को भेजें? नाम, पता और फ़ोटो नहीं भेजेंगे। शुल्क लग सकता है।"
+    )))return;
+    wait(true);fail("");
+    try{
+      put(await teamRequest<Advice>("design-advice",{projectId:p.id,model,prices,roomIndex:index,goal,hi,finish,roomFinish,side:views[side],consent:true}));
+    }catch(e){fail(explain(e,l))}finally{wait(false)}
+  }
+  const theme=(i:number)=>hi?themes[i].hi:themes[i].en;
+  return <section className="smartDesign">
+    <div className="sdIntro">
+      <div>
+        <h2><Sparkles size={18}/>{l("Design for your site","आपके घर के लिए सुझाव")}</h2>
+        <span>{model.brief.width} × {model.brief.depth} {l("ft plot","फुट प्लॉट")} · {areaFt} {l("ft² inside","वर्ग फुट अंदर")} · {model.floors.length} {l("levels","मंज़िल")}</span>
+      </div>
+      <div className="sdTotal">
+        <strong>{invalid?"—":rs(total)}</strong>
+        <span>{invalid?l("Check rates","रेट जाँचें"):p.budget?gap>0?rs(gap)+l(" above budget"," बजट से ऊपर"):rs(-gap)+l(" under budget"," बजट में बाकी"):l("Before tax","टैक्स से पहले")}</span>
+      </div>
+    </div>
+    <div className="sdControls">
+      <div role="group" aria-label={l("Priority","प्राथमिकता")}>
+        {goals.map(g=><button key={g} type="button" disabled={pending} aria-pressed={goal===g} onClick={()=>choose(g)}>{goalsText[g]}</button>)}
+      </div>
+      <button className="btn sdAsk" type="button" disabled={invalid||pending||state.user.demo} onClick={ask}>
+        {pending?<LoaderCircle className="photoSpin" size={17}/>:<Sparkles size={17}/>}
+        {pending?l("Reviewing…","जाँच रहे हैं…"):l("Ask Gemini","Gemini से सुझाव लें")}
+      </button>
+    </div>
+    {state.user.demo&&<small>{l("Gemini requires a private account.","Gemini के लिए अपना लॉगिन खोलें।")}</small>}
+    {error&&<small role="alert">{error}</small>}
+    {result&&<div className="sdResult" aria-live="polite">
+      <div className="buildRow"><b>Gemini · {goalsText[goal]}</b><button aria-label={l("Close advice","सुझाव बंद करें")} onClick={()=>put(undefined)}><X size={18}/></button></div>
+      <div className="sdIdeas">
+        <article><b>{l("Exterior","बाहर")} · {theme(result.finish)}</b><p>{result.exterior}</p><button className="textlink" onClick={()=>goTab(0)}>{l("See elevation","बाहर देखें")} <ArrowRight size={14}/></button></article>
+        <article><b>{roomName(selected,hi)} · {theme(result.roomFinish)}</b><p>{result.interior}</p><button className="textlink" onClick={()=>goTab(1)}>{l("View room","कमरा देखें")} <ArrowRight size={14}/></button></article>
+        {activeItem>=0&&<article><b>{hi?items[activeItem].hi:items[activeItem].en} · {rs(line(prices[activeItem]))}</b><p>{result.purchase}</p><button className="textlink" onClick={()=>showPrice(result.costCode)}>{l("Compare quotes","रेट मिलाएँ")} <ArrowRight size={14}/></button></article>}
+      </div>
+      {(result.finish!==finish||result.roomFinish!==roomFinish)&&<button className="btn" onClick={()=>apply(result)}><Check size={16}/>{l("Try both finishes in draft","सुझाई सजावट लगाकर देखें")}</button>}
+      <small>{l("Finish ideas only. Check with your engineer. Rates only change when you edit them.","सजावट के सुझाव हैं। इंजीनियर से जाँच लें। रेट बदलने पर ही खर्च बदलेगा।")}</small>
+    </div>}
+  </section>
+}
+
+export function CompareRates({model,prices,code,setCode,apply}:{
+  model:Building; prices:Prices; code:string;setCode:(c:string)=>void;apply:(x:Prices)=>void
+}){
+  const {l,hi,v}=useApp();
+  const items=takeoff(model);
+  const [input,setInput]=useState("");
+  const [undo,remember]=useState<{before:Prices;after:Prices}>();
+  const i=Math.max(0,items.findIndex(x=>x.code===code));
+  const price=prices[i],item=items[i];
+  if(!price||!item)return null;
+  const comparison=priceComparison(prices,price.code,Number(input));
+  return <div className="sdQuote" id="quote-check">
+    <h3><Wallet size={17}/>{l("Compare a supplier quote","दूसरा रेट मिलाएँ")}</h3>
+    <div className="sdFields">
+      <label>{l("Item","काम")}<select value={price.code} onChange={e=>{setCode(e.target.value);setInput("")}}>{items.map(x=><option key={x.code} value={x.code}>{hi?x.hi:x.en}</option>)}</select></label>
+      <label>{l("Other rate","दूसरा रेट")} ₹ / {v(item.unit)}<input type="number" inputMode="decimal" min=".01" max="1000000" step=".01" value={input} placeholder={String(price.rate)} onChange={e=>setInput(e.target.value)}/></label>
+    </div>
+    <span>{price.quantity} {v(item.unit)} × {rs(price.rate)} = <b>{rs(line(price))}</b></span>
+    {input && !comparison && <small role="alert">{l("Enter a positive rate with up to two decimal places.","सही रेट भरें। दशमलव के बाद दो अंक तक रखें।")}</small>}
+    {comparison && <>
+      <div className="sdCostDiff"><strong>{comparison.change===0?l("Same price","खर्च बराबर"):rs(Math.abs(comparison.change))+(comparison.change<0?l(" less"," कम"):l(" more"," ज़्यादा"))}</strong>
+        <span>{l("New total","नया कुल")} {rs(comparison.total)}</span></div>
+      <button className="btn" disabled={!comparison.change} onClick={()=>{
+        remember({before:prices,after:comparison.next}); apply(comparison.next);setInput("");
+      }}>{l("Use this rate in draft","कच्चे अनुमान में यह रेट रखें")}</button>
+    </>}
+    {undo?.after===prices&&<button className="textlink" onClick={()=>{apply(undo.before);remember(undefined);setInput("")}}><Undo2 size={15}/>{l("Restore previous rate","पुराना रेट वापस रखें")}</button>}
+    <small>{l("Compare the same grade and unit, including labour and delivery.","एक ही क्वालिटी और माप में सामान, मज़दूरी और ढुलाई मिलाकर रेट जाँचें।")}</small>
+  </div>
+}
+
+// Capture only the generated drawing. Never take a screenshot of the project.
+async function png(svg:SVGSVGElement){
+  const copy=svg.cloneNode(true) as SVGSVGElement;
+  const wide=svg.viewBox.baseVal.width>=svg.viewBox.baseVal.height;
+  const w=wide?512:384,h=wide?384:512;
+  copy.setAttribute("width",String(w));copy.setAttribute("height",String(h));
+  const blob=new Blob([new XMLSerializer().serializeToString(copy)],{type:"image/svg+xml;charset=utf-8"});
+  const src=URL.createObjectURL(blob);
+  try{
+    const img=new Image();img.src=src;await img.decode();
+    const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+    const ctx=canvas.getContext("2d")!;ctx.fillStyle="#faf8f3";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }finally{URL.revokeObjectURL(src)}
+}
+export function Picture({projectId,model,goal,finish,room,side,target}:{
+  projectId:string;model:Building;goal:Goal;finish:number;room?:Room;side:number;target:RefObject<HTMLDivElement|null>;
+}){
+  const {busy,l,save,hi,state}=useApp();
+  const [working,work]=useState(false),[error,fail]=useState(""),[photo,setPhoto]=useState(""),[saved,mark]=useState(false);
+  const ref=useRef(false);
+  const name=room?roomName(room,hi):[l("Front","सामने"),l("Left","बायाँ"),l("Right","दायाँ")][side];
+  async function generate(){
+    const svg=target.current?.querySelector<SVGSVGElement>(room?"svg.roomPreview":"svg.facade");
+    if(!svg||ref.current||!confirm(l(
+      "Send this drawing, its dimensions and style to Google Gemini? Owner permission required. Image generation can be billable.",
+      "इस दृश्य का चित्र, माप और स्टाइल Google Gemini को भेजें? मालिक की अनुमति ज़रूरी है। तस्वीर बनाने का शुल्क लग सकता है।"
+    )))return;
+    ref.current=true;work(true);fail("");
+    try{
+      const data=await teamRequest<{image:string;state:string}>("render",{
+        projectId,space:room?.type??"Exterior",style:["modern","natural","indian"][finish],
+        reference:await png(svg),evening:false,externalConsent:true,
+        drawing:{view:room?"room":views[side],width:room?.w??model.brief.width,depth:room?.h??model.brief.depth,
+          levels:model.floors.length,finish,goal}
+      });
+      if(data.state!=="ready"||!data.image)throw Error("AI_FAILED");
+      setPhoto(data.image);mark(false);
+    }catch(e){fail(explain(e,l))}finally{ref.current=false;work(false)}
+  }
+  const src="data:image/jpeg;base64,"+photo;
+  async function keep(){
+    if(!photo||busy||saved)return;
+    const id=await save({action:"save",projectId,kind:"document",
+      data:{date:today(),name:("AI · "+name+" · "+themes[finish].hi).slice(0,120),category:"Drawing",notes:l("AI style reference only. Check measurements in the plan.","सजावट की AI तस्वीर। असली माप नक्शे में जाँचें।")},
+      upload:{name:"BuildAI-concept.jpg",data:photo}});
+    if(id)mark(true);
+  }
+  return <div className="sdPhoto">
+    <div className="buildRow">
+      <button className="btn" disabled={working||busy||state.user.demo} onClick={generate}>
+        {working?<LoaderCircle className="photoSpin" size={18}/>:<ImagePlus size={18}/>}
+        {working?l("Creating…","तस्वीर बन रही है…"):photo?l("Try again","फिर बनाएँ"):l("Create AI image","AI तस्वीर बनाएँ")}
+      </button>
+      <small>{working?l("Stay on this view.","इसी दृश्य पर रुकें।"):l("Illustration only · May incur charges","सिर्फ़ लुक के लिए · शुल्क लग सकता है")}</small>
+    </div>
+    {error&&<small role="alert">{error}</small>}
+    {photo&&<><img src={src} alt={l("AI illustration","AI तस्वीर")+" · "+name}/>
+      <div className="actions"><a className="btn" href={src} download="BuildAI-concept.jpg"><Download size={16}/>{l("Download","डाउनलोड")}</a>
+      <button className="btn primary" disabled={saved||busy} onClick={keep}>{saved?l("Saved to files","फ़ाइल में सेव है"):l("Save to site","साइट पर सेव करें")}</button></div>
+      <small>{l("Save before changing views. For construction use the approved drawing.","दृश्य बदलने से पहले तस्वीर सेव करें। निर्माण के लिए मंज़ूर नक्शा देखें।")}</small></>}
+  </div>
+}

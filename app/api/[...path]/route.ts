@@ -36,9 +36,10 @@ import {
   clientReview,
 } from "../../../server/db";
 import { exportRecords, sourceArchive } from "../../../server/export";
-import { renderStatus, startRender, stopRender } from "../../../server/render";
+import { renderStatus, submitRender, stopRender } from "../../../server/render";
 import { report } from "../../../server/report";
 import { answer } from "../../../domain/assistant";
+import { designAdvice } from "../../../server/design";
 import { inspectImage } from "../../../server/vision";
 import { scanBill } from "../../../server/bill";
 import { z } from "zod";
@@ -68,6 +69,7 @@ function fail(e: unknown) {
     "HOST_SETUP",
     "SETUP_CODE",
     "NO_MODEL",
+    "AI_ACCESS", "AI_QUOTA", "AI_FAILED",
     "INVALID",
     "CONFLICT",
     "EXISTS",
@@ -285,6 +287,10 @@ async function post(req: NextRequest) {
       throw Error("FILE");
     const data = await req.json();
     const ip = req.headers.get("x-real-ip") || "local";
+    if(action==="design-advice"){
+      rate(token+"/design-advice",5);
+      return json(await designAdvice(token,data));
+    }
     if (action === "vision") {
       rate(token + "/vision", 5);
       return json(await inspectImage(token, data));
@@ -398,7 +404,8 @@ async function post(req: NextRequest) {
     }
     if (action === "render") {
       rate(token + "/render", 8);
-      return json(startRender(token, data), 202);
+      const job=await submitRender(token,data);
+      return json(job,job.state==="running"?202:200);
     }
     if (action === "render-stop")
       return json(stopRender(token, z.object({ id: z.uuid() }).parse(data).id));

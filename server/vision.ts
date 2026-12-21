@@ -1,3 +1,4 @@
+import {geminiKey,generateContent} from "./gemini.mjs";
 import sharp from "sharp";
 import { z } from "zod";
 import { requireUser, projects } from "./db";
@@ -18,7 +19,7 @@ export async function inspectImage(session: string, input: unknown) {
     .parse(input);
   if (!projects(a.org).some((x) => x.id === r.projectId && !x.archived))
     throw Error("AUTH");
-  const key = process.env.BUILDAI_GEMINI_KEY;
+  const key=geminiKey();
   if (!key || a.profile.demo) return { unavailable: true };
   const data = (
     await sharp(Buffer.from(r.image, "base64"), { limitInputPixels: 16000000 })
@@ -37,28 +38,12 @@ export async function inspectImage(session: string, input: unknown) {
     (r.kind === "bill"
       ? "Read handwritten Indian bill, transcribe clear items. Only give amount for an unambiguous final INR total. stage null."
       : "Describe visible construction work and likely current stage in Hindi. Never infer completion percentage or structural safety. amount null.");
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(30000),
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text }, { inlineData: { mimeType: "image/jpeg", data } }],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0,
-        },
-      }),
-    },
-  );
-  if (!response.ok) throw Error("INVALID");
+  const response = await generateContent({
+    contents:[{parts:[{text},{inlineData:{mimeType:"image/jpeg",data}}]}],
+    generationConfig:{responseMimeType:"application/json",temperature:0}
+  },AbortSignal.timeout(30000));
   const parsed = result.parse(
-    JSON.parse((await response.json()).candidates[0].content.parts[0].text),
+    JSON.parse(response.candidates[0].content.parts[0].text),
   );
   return {
     ...parsed,

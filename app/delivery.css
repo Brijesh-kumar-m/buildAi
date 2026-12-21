@@ -458,3 +458,64 @@
     font-size: 11.7px;
   }
 }
+
+/* Project-specific design and pricing */
+.smartDesign,.sdQuote,.sdUndo{
+  border:1px solid #c5ded9;border-radius:15px;background:#f1f9f6;
+  padding:18px 20px;color:#163f3c;min-width:0;line-height:1.55;
+}
+.smartDesign,.sdQuote,.sdResult,.sdPhoto,.sdBreakdown { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.sdIntro,.sdControls,.sdUndo,.sdCostDiff,.sdMeasure>div,.sdBreakdown span{
+  display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;
+}
+.sdIntro h2,.sdQuote h3 { display:flex;align-items:center;gap:8px;margin:0;font-size:17px; }
+.sdIntro span,.sdMeasure span,.sdSource {font-size:13px;color:#44625e;}
+.sdTotal { display:grid;text-align:right;font-variant-numeric:tabular-nums; }
+.sdTotal strong{font-size:21px;letter-spacing:-.02em;}
+.sdControls>div{display:flex;flex-wrap:wrap;gap:6px;}
+.sdControls>div button,.sdPhoto .btn:first-child{
+  color:#215a54;background:white;border:1px solid #c3dad4;padding:8px 12px;min-height:42px;
+  border-radius:10px;font-weight:600;font-size:14px;
+}
+.sdControls button[aria-pressed=true]{color:#12534c;background:#dbefe9;border-color:#29836f;}
+.sdControls .sdAsk,.sdControls .sdAsk:hover{background:#126059;color:white;border-color:#126059;min-height:44px;}
+.smartDesign button:disabled,.sdPhoto button:disabled{opacity:.62;cursor:default;}
+.sdResult{border-top:1px solid #cedfdb;padding-top:10px;}
+.sdIdeas{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));}
+.sdIdeas article {background:white;border-radius:12px;padding:14px;overflow-wrap:anywhere;display:flex;align-items:start;gap:9px;flex-direction:column;}
+.sdIdeas p{font-size:14px;color:#354d50;line-height:1.65;margin:0;}
+.sdIdeas button{margin-top:auto;}
+.sdResult>.btn{justify-self:start;}
+.sdPhoto img {max-width:100%;max-height:64vh;border-radius:12px;justify-self:center;object-fit:contain;}
+.sdPhoto .buildRow{flex-wrap:wrap;}
+.smartDesign small[role=alert],.sdPhoto small[role=alert],.sdQuote small[role=alert]{color:#943b15;font-size:14px;}
+.sdFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.sdFields label{display:grid;gap:4px;min-width:0;align-content:end;}
+.sdFields input,.sdFields select{background:#fff;}
+.sdQuote{scroll-margin-top:100px;}
+.sdCostDiff{padding:10px;background:white;border-radius:10px;}
+.sdMeasure>div{padding:8px 0;border-bottom:1px solid #e9efef;}
+.sdSource{display:inline-block;padding:2px 6px;background:#eaf4f1;border-radius:5px;font-size:11px;}
+.sdBreakdown{border-top:1px solid #e1ebea;padding-top:16px;gap:7px;}
+.sdBreakdown button{display:grid;gap:6px;padding:6px 0;color:#41575a;font-size:13px;}
+.sdBreakdown i{background:#edf1f0;height:6px;border-radius:9px;display:block;}
+.sdBreakdown i i{background:#247b6c;}
+.sdBreakdown button:nth-of-type(2) i i{background:#d68044;}
+.sdBreakdown button:nth-of-type(3) i i{background:#597698;}
+@media(max-width:760px){
+  .smartDesign,.sdQuote,.sdUndo{padding:13px;}
+  .sdIntro,.sdControls{display:grid;grid-template-columns:minmax(0,1fr);}
+  .sdTotal{display:flex;align-items:center;justify-content:space-between;text-align:left;flex-wrap:wrap;gap:4px;}
+  .sdTotal strong{font-size:18px;}
+  .sdControls>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .sdControls>div button{padding-inline:3px;font-size:13px;text-align:center;}
+  .sdIdeas{grid-template-columns:minmax(0,1fr);}
+  .sdFields input,.sdFields select{font-size:16px;}
+  .sdMeasure>div{gap:3px;}
+  .sdIntro span,.sdMeasure span{font-size:12px;}
+  .sdPhoto .btn{width:100%;justify-content:center;}
+}
+@media(max-width:390px){
+  .sdFields{grid-template-columns:minmax(0,1fr);}
+  .delivery .buildNav button{padding-inline:4px;font-size:11.5px;}
+}

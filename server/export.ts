@@ -15,6 +15,10 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "server/gemini.mjs",
+  "server/design.ts",
+  "domain/design.ts",
+  "components/DesignGuide.tsx",
   "server/supabase.ts",
   "supabase/buildai.sql",
   "supabase/gateway.js",
