@@ -672,8 +672,8 @@
 }
 .pf .pfWhatsApp {
   white-space: nowrap;
-  background: #25d366;
-  color: #062f26;
+  background: var(--cream);
+  color: var(--navy);
   font-weight: 730;
 }
 .pfButtons .pfCta.pfWhatsApp,
@@ -681,8 +681,8 @@
   padding-block: 6px;
 }
 .pf .pfWhatsApp:hover {
-  color: #062f26;
-  background: #45e581;
+  color: var(--navy);
+  background: #ffebce;
 }
 .pfNumbers .pfWhatsApp {
   border-radius: 9px;
@@ -690,7 +690,7 @@
 }
 .pfEnquiry .pfWhatsApp,
 .pfNumbers .pfWhatsApp {
-  box-shadow: inset 0 0 0 1px #128c7e70;
+  box-shadow: inset 0 0 0 1px #fa8b2999;
 }
 .pfFooter .pfOutline {
   background: transparent;

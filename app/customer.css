@@ -283,9 +283,9 @@
   font-size: 17px;
 }
 .btn.shareGreen {
-  background: #25d366;
-  border-color: #128c7e70;
-  color: #062f26;
+  background: #fff9ef;
+  border-color: #fa8b2999;
+  color: #102c50;
   padding-block: 5px;
   font-weight: 700;
 }
@@ -294,8 +294,8 @@
   height: 30px;
 }
 .btn.shareGreen:hover {
-  background: #45e581;
-  color: #062f26;
+  background: #ffebce;
+  color: #102c50;
 }
 .customerPage.referral {
   max-width: 680px;
