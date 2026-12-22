@@ -172,15 +172,18 @@ export default function Showcase({ website = false }: { website?: boolean }) {
   }, [website, reload]);
   return (
     <div role="main" className="pf" lang={hi ? "hi" : "en"}>
-      {page ? (
+      {/* Only public, bundled copy and an example can be rendered before
+          publication is confirmed. Never use it for a private referral. */}
+      {page || (website && page === undefined) ? (
         <Site
-          key={page.key}
+          key={page?.key ?? "portfolio"}
+          pending={!page}
           card={
-            page.card.link === "portfolio"
+            !page || page.card.link === "portfolio"
               ? { ...introduction(hi), link: "portfolio" }
               : page.card
           }
-          route={page.key}
+          route={page?.key ?? "portfolio"}
           hi={hi}
           l={l}
           toggle={() => language(!hi)}
@@ -215,12 +218,14 @@ export default function Showcase({ website = false }: { website?: boolean }) {
   );
 }
 function Site({
+  pending,
   card,
   route,
   hi,
   l,
   toggle,
 }: {
+  pending: boolean;
   card: Card;
   route: string;
   hi: boolean;
@@ -301,7 +306,7 @@ function Site({
   const photos = [...built, ...ideas],
     current = photos[slide];
   const url =
-    location.origin +
+    (pending ? "" : location.origin) +
     (route === "portfolio" ? "/portfolio" : "/recommend#" + route);
   const text =
     l(
@@ -353,11 +358,11 @@ function Site({
   // The printed card points only to the stable public website, never a referral.
   const publicSite = route === "portfolio";
   useEffect(() => {
-    if (publicSite && ["#card", "#share"].includes(location.hash))
+    if (!pending && publicSite && ["#card", "#share"].includes(location.hash))
       document
         .getElementById(location.hash.slice(1))
         ?.scrollIntoView({ block: "center" });
-  }, [publicSite]);
+  }, [publicSite, pending]);
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => copy(false), 2500);
@@ -378,7 +383,7 @@ function Site({
       prompt(l("Copy link", "लिंक कॉपी करें"), url);
     }
   }
-  return (
+  const hero = (
     <>
       <div role="banner" className="pfHeader">
         <div className="pfWrap pfBar">
@@ -389,6 +394,7 @@ function Site({
               <small>{l("Home construction", "भवन निर्माण ठेकेदार")}</small>
             </div>
           </div>
+          {!pending && <>
           <div
             role="navigation"
             id="builder-menu"
@@ -451,12 +457,14 @@ function Site({
               {menu ? <X /> : <Menu />}
             </button>
           </div>
+          </>}
         </div>
       </div>
       <section className="pfHero" onClick={() => setMenu(false)}>
         <div className="pfHeroArt">
           <button
             className="pfImage"
+            disabled={pending}
             onClick={() => open(current)}
             aria-label={l("Enlarge image", "तस्वीर बड़ी करें")}
           >
@@ -466,9 +474,7 @@ function Site({
               )}
               <img src={current.src} alt={current.title} fetchPriority="high" />
             </picture>
-            <span>
-              <Expand size={18} />
-            </span>
+            {!pending && <span><Expand size={18} /></span>}
           </button>
           <div className="pfSlide">
             <div aria-live="polite" className="pfCaption">
@@ -477,7 +483,7 @@ function Site({
                 {current.example ? label : l("Our work", "हमारा काम")}
               </small>
             </div>
-            <div className="pfControls">
+            {!pending && <div className="pfControls">
               <button
                 aria-label={l("Previous photo", "पिछली तस्वीर")}
                 onClick={() =>
@@ -495,7 +501,7 @@ function Site({
               >
                 <ArrowRight size={19} />
               </button>
-            </div>
+            </div>}
           </div>
         </div>
         <div className="pfWrap pfLead">
@@ -522,7 +528,12 @@ function Site({
               </em>
             </h1>
             <p>{card.work}</p>
-            <div className="pfButtons">
+            {pending ? (
+              <div className="pfLoading pfOpening" role="status">
+                {l("Opening portfolio…", "पोर्टफोलियो खुल रहा है…")}
+                <span aria-hidden="true" />
+              </div>
+            ) : <div className="pfButtons">
               <button className="pfCta" onClick={call}>
                 <PhoneCall size={19} />
                 {l("Request a call", "काम की बात करें")}
@@ -538,7 +549,7 @@ function Site({
                   : l("See designs", "डिज़ाइन देखें")}
                 <ArrowRight size={18} />
               </button>
-            </div>
+            </div>}
             {card.phone && (
               <div className="pfNumbers">
                 <a href={"tel:+91" + card.phone}>
@@ -558,6 +569,12 @@ function Site({
           </div>
         </div>
       </section>
+    </>
+  );
+  if (pending) return hero;
+  return (
+    <>
+      {hero}
       <section className="pfWrap pfServices" id="services">
         <div className="pfTitle">
           <h2>{l("What do you need?", "क्या काम करवाना है?")}</h2>
