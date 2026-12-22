@@ -197,7 +197,7 @@ export function Picture({projectId,model,goal,finish,room,side,target,children}:
         if (!entries.some(entry => entry.isIntersecting)) return;
         observer.disconnect();
         render();
-      }, { rootMargin: "80px 0px" });
+      }, { rootMargin: "0px 0px -64px 0px" });
       observer.observe(area);
       return () => {
         observer.disconnect();
