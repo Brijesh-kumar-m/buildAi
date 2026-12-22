@@ -15,6 +15,10 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "domain/currency.ts",
+  "components/EngineerDrawings.tsx",
+  "components/Workspace.tsx",
+  "components/SignIn.tsx",
   "app/portfolio/page.tsx",
   "app/portfolio/portfolio.css",
   "components/Showcase.tsx",
@@ -22,6 +26,12 @@ const sourceFiles = [
   "domain/portfolio.ts",
   "public/verandah.webp",
   "public/verandah-mobile.webp",
+  "public/sharma-mobile.webp",
+  "public/verma-mobile.webp",
+  "public/gupta-mobile.webp",
+  "public/kapoor-mobile.webp",
+  "public/garden-light-mobile.webp",
+  "public/demo-view-mobile.webp",
   "public/storeys-mobile.webp",
   "public/room-mobile.webp",
   "public/manohar-babu-card.png",

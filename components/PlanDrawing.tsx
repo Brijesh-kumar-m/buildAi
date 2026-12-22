@@ -367,7 +367,7 @@ export default function PlanDrawing({
       className="floorSvg"
       xmlns="http://www.w3.org/2000/svg"
       viewBox={[-left, -top, W + left + right, H + top + bottom].join(" ")}
-      fontFamily="'Inter Variable','Noto Sans Devanagari Variable',Arial,sans-serif"
+      fontFamily="Arial,'Noto Sans Devanagari Variable',sans-serif"
       role="group"
       data-level={floor}
       aria-label={

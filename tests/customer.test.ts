@@ -118,7 +118,7 @@ test("Customer access follows one project, selected files and drawing, logout, r
 });
 test("Opt-in recommendation excludes private records, accepts consent and respects owner isolation and revocation", async () => {
   const { auth } = await import("../server/db");
-  const { business, visit, cardImage } = await import("../server/recommend");
+  const { business, visit, cardImage, enquirySummary } = await import("../server/recommend");
   const s = auth("demo", {}).session,
     other = auth("demo", {}).session;
   const info = { name: "Builder", area: "Town", phone: "", work: "Homes" };
@@ -137,6 +137,9 @@ test("Opt-in recommendation excludes private records, accepts consent and respec
   assert.throws(() => visit({ link, lead: { ...lead, consent: false } }));
   visit({ link, lead });
   visit({ link, lead });
+  assert.deepEqual(enquirySummary(s), { published:true, count:1 });
+  assert.deepEqual(enquirySummary(other), { published:false, count:0 });
+  assert.throws(() => enquirySummary(""), /AUTH/);
   const { leads } = await business(s, { op: "read" });
   assert.equal(leads.length, 1);
   assert.equal((await business(other, { op: "read" })).leads.length, 0);

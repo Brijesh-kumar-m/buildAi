@@ -69,7 +69,7 @@ export function Gallery({
         return (
           <figure key={f.id} className={active === f.id ? "bigWork" : ""}>
             {f.mime === "video/mp4" ? (
-              <video src={url} preload="metadata" controls playsInline />
+              <video src={url} preload="none" controls playsInline />
             ) : (
               <button
                 type="button"

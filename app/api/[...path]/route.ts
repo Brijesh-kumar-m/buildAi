@@ -1,8 +1,9 @@
 import { reminders } from "../../../server/reminders";
 import { withBook, cloudFile } from "../../../server/supabase";
-import { cloud, managed } from "../../../server/platform";
+import { cloud, managed, setupEnabled } from "../../../server/platform";
 import {
   business,
+  enquirySummary,
   visit,
   cardImage,
   portfolioFile,
@@ -122,8 +123,16 @@ async function dispatch(req: NextRequest, handler: (r: NextRequest) => Promise<R
     return fail(cloud && (e as Error).message !== "CONFLICT" ? Error("CLOUD") : e);
   }
 }
-export async function GET(req: NextRequest) { return dispatch(req, get); }
-export async function POST(req: NextRequest) { return dispatch(req, post); }
+export async function GET(req: NextRequest) {
+  // An absent cookie cannot grant access. Avoid loading the entire office
+  // just to reject an anonymous session probe. Real sessions always revalidate.
+  const path = req.nextUrl.pathname;
+  if (path === "/api/customer/home" && !req.cookies.get("buildai_home")?.value)
+    return fail(Error("AUTH"));
+  if (path === "/api/state" && !getToken(req) && managed && !setupEnabled())
+    return json({ demo: false, setup: true, registration: false });
+  return dispatch(req, get);
+}
 
 async function get(req: NextRequest) {
   try {
@@ -274,10 +283,8 @@ async function get(req: NextRequest) {
     return fail(e);
   }
 }
-async function post(req: NextRequest) {
+export async function POST(req: NextRequest) {
   try {
-    const action = req.nextUrl.pathname.split("/")[2],
-      token = getToken(req);
     if (
       req.headers.get("x-buildai") !== "1" ||
       !req.headers.get("content-type")?.startsWith("application/json") ||
@@ -287,6 +294,18 @@ async function post(req: NextRequest) {
     if (Number(req.headers.get("content-length")) > 8700000)
       throw Error("FILE");
     const data = await req.json();
+    if (req.nextUrl.pathname === "/api/team" && data?.op === "view" &&
+        !req.cookies.get("buildai_team")?.value)
+      return fail(Error("AUTH"));
+    return dispatch(req, () => post(req, data));
+  } catch (e) {
+    return fail(e instanceof SyntaxError ? Error("INVALID") : e);
+  }
+}
+async function post(req: NextRequest, data: Awaited<ReturnType<NextRequest["json"]>>) {
+  try {
+    const action = req.nextUrl.pathname.split("/")[2],
+      token = getToken(req);
     const ip = req.headers.get("x-real-ip") || "local";
     if(action==="design-advice"){
       rate(token+"/design-advice",5);
@@ -341,6 +360,8 @@ async function post(req: NextRequest) {
         rate(session + "/rating", 15);
         return json(rateWork(session, data));
       }
+      if (op === "business" && data?.op === "summary")
+        return json(enquirySummary(token));
       if (op === "business") return json(await business(token, data));
       if (op === "visit") {
         rate(ip + "/visit", 80);

@@ -406,13 +406,7 @@ export const today = (offset = 0) =>
   new Date(Date.now() + 19800000 + offset * 86400000)
     .toISOString()
     .slice(0, 10);
-export const rupees = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  }).format(n);
+export { rupees } from "./currency";
 export function round(n: number) {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }

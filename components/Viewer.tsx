@@ -1,6 +1,6 @@
 import { hindiLevel } from "../domain/plan";
 import { StairTour } from "./StairTour";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   ArrowLeft,
   Eye,
@@ -66,10 +66,10 @@ export default function Viewer({
   openRoom,
 }: Props) {
   const { state, l, hi, go } = useApp();
-  const modelKey = JSON.stringify(buildingSchema.parse(model));
-  const matches = of(p, "design").filter(
-    (d) => JSON.stringify(d.model) === modelKey,
-  );
+  const matches = useMemo(() => {
+    const modelKey = JSON.stringify(buildingSchema.parse(model));
+    return of(p, "design").filter(d => JSON.stringify(d.model) === modelKey);
+  }, [model, p.rows]);
   const design =
     designId === ""
       ? undefined

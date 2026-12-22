@@ -145,6 +145,17 @@ export function visit(input: unknown) {
   }
   return { ok: true };
 }
+// The dashboard needs a badge, not the full contact list or gallery.
+export function enquirySummary(session: string) {
+  const { org } = requireUser(session);
+  const d = db();
+  const count = d.prepare(
+    "SELECT COUNT(*) AS n FROM (SELECT status FROM enquiries WHERE org=? ORDER BY at DESC LIMIT 500) WHERE status='new'",
+  ).get(org);
+  const published = !!d.prepare("SELECT link FROM business_cards WHERE org=?").get(org)?.link;
+  return { published, count: Number(count?.n ?? 0) };
+}
+
 export async function business(
   session: string,
   input: unknown,

@@ -238,11 +238,11 @@ export default function Roadmap() {
         <h2>एक ही बेडरूम के दो दृश्य</h2>
         <div className="baSample">
           <div>
-            <img src="/demo-view.png" alt="3D में बेडरूम और सिरहाने की खिड़की" />
+            <picture><source media="(max-width: 760px)" srcSet="/demo-view-mobile.webp"/><img loading="lazy" decoding="async" src="/demo-view.png" alt="3D में बेडरूम और सिरहाने की खिड़की" /></picture>
             <b>मूल 3D दृश्य</b>
           </div>
           <div>
-            <img src="/demo-ai.png" alt="AI की कल्पना में बेडरूम और बाईं खिड़की" />
+            <picture><source media="(max-width: 760px)" srcSet="/room-mobile.webp"/><img loading="lazy" decoding="async" src="/demo-ai.png" alt="AI की कल्पना में बेडरूम और बाईं खिड़की" /></picture>
             <b>लोकल AI की एक नमूना तस्वीर</b>
           </div>
         </div>

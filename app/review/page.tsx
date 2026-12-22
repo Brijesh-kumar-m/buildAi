@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import { type ReviewData, themes, roomKey } from "../../domain/scope";
 import { rupees as rs } from "../../domain/model";
 import { roomName } from "../../domain/plan";
-import PlanDrawing from "../../components/PlanDrawing";
-import { Facade } from "../../components/Facades";
+import dynamic from "next/dynamic";
 import { Logo } from "../../components/ui";
-import Client3D from "../../components/Customer3D";
+const loading = () => <div className="loader" role="status" aria-label="खुल रहा है" />;
+const PlanDrawing = dynamic(() => import("../../components/PlanDrawing"), { loading });
+const Client3D = dynamic(() => import("../../components/Customer3D"), { loading });
+const Facade = dynamic(() => import("../../components/Facades").then(m => m.Facade), { loading });
 async function request(reply?: object): Promise<ReviewData> {
   const res = await fetch("/api/review", {
     method: "POST",
@@ -27,7 +29,8 @@ export default function Review() {
     [busy, wait] = useState(false);
   const l = (en: string, h: string) => (hi ? h : en);
   useEffect(() => {
-    request()
+    if (!/^#[a-f0-9]{64}$/.test(location.hash)) fail(true);
+    else request()
       .then(set)
       .catch(() => fail(true));
     const reset = () => location.reload();

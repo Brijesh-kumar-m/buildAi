@@ -17,8 +17,9 @@ export default function Client3D({
   const scene = useRef<ReturnType<typeof createScene>>(null);
   const [landing, land] = useState<{ floor: number; id: string }>();
   const roomId = landing?.floor === f ? landing.id : undefined;
-  const [ready, loaded] = useState(false);
+  const [activeKey, loaded] = useState<string>();
   const drawingKey = JSON.stringify([d.model, d.finish, d.rooms]);
+  const ready = activeKey === drawingKey;
   const ref = useRef<HTMLCanvasElement>(null);
   const [error, fail] = useState(false),
     [out, show] = useState(true),
@@ -39,18 +40,7 @@ export default function Client3D({
         if (!s) return fail(true);
         dispose = s.dispose;
         scene.current = s;
-        loaded(true);
-        s.light(sun === 2, sun === 0);
-        s.update({
-          outside: out,
-          stack,
-          floor: f,
-          finish: d.finish,
-          furniture: true,
-          tall: !!roomId,
-          roomId,
-          rooms: d.rooms,
-        });
+        loaded(drawingKey);
       })
       .catch(() => fail(true));
     return () => {
@@ -58,7 +48,24 @@ export default function Client3D({
       scene.current = null;
       dispose?.();
     };
-  }, [stack, sun, out, drawingKey, f, roomId]);
+  }, [drawingKey]);
+  // Reuse the renderer for the same drawing, including across light changes.
+  useEffect(() => {
+    if (ready) scene.current?.light(sun === 2, sun === 0);
+  }, [ready, drawingKey, sun]);
+  useEffect(() => {
+    if (!ready) return;
+    scene.current?.update({
+      outside: out,
+      stack,
+      floor: f,
+      finish: d.finish,
+      furniture: true,
+      tall: !!roomId,
+      roomId,
+      rooms: d.rooms,
+    });
+  }, [ready, drawingKey, stack, out, f, roomId]);
   return error ? (
     <p>WebGL 2 आवश्यक है · WebGL 2 required</p>
   ) : (

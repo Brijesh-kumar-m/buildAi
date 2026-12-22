@@ -25,6 +25,15 @@ export default function Portfolio() {
         href="/verandah-mobile.webp"
         fetchPriority="high"
       />
+      {/* Start the public read while the JS downloads. No session, visitor
+          details or permanent cache. The client consumes it once. */}
+      <script dangerouslySetInnerHTML={{__html: `
+        window.portfolioVisit = fetch("/api/customer/visit", {
+          method:"POST", cache:"no-store", credentials:"omit",
+          headers:{"content-type":"application/json","x-buildai":"1"},
+          body:JSON.stringify({link:"portfolio"})
+        }).then(r => r.ok ? r.json() : null).catch(() => null)
+      `}} />
       <Showcase website />
     </>
   );

@@ -42,13 +42,23 @@ import { useApp, Blank, Add, url, type Page } from "./ui";
 import { Architecture } from "./Artwork";
 export const coverUrl = (p: Project) =>
   !p.cover ? "" : p.cover.length === 36 ? url(p.cover) : "/" + p.cover + ".jpg";
+// Only the bundled demo covers have static thumbnails. Uploaded files
+// continue to use the permission-checked URL.
+export function SiteCover({p,lazy=false}:{p:Project;lazy?:boolean}) {
+  if(!p.cover) return <Architecture/>;
+  const sample=["sharma","verma","gupta","kapoor"].includes(p.cover);
+  return <picture>
+    {sample && <source media="(max-width: 760px)" srcSet={`/${p.cover}-mobile.webp`}/>}
+    <img src={coverUrl(p)} loading={lazy?"lazy":"eager"} fetchPriority={lazy?"low":"auto"} decoding="async" alt=""/>
+  </picture>
+}
 export function Site({ p }: { p: Project }) {
   const { l, v, go, open } = useApp();
   return (
     <article className="site panel">
       <button className="sitebody" onClick={() => go("overview", p.id)}>
         <div className="cover">
-          {p.cover ? <img src={coverUrl(p)} alt="" /> : <Architecture />}
+          <SiteCover p={p} lazy/>
           <span
             className={
               "status " +

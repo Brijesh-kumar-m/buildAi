@@ -177,16 +177,36 @@ export function Picture({projectId,model,goal,finish,room,side,target,children}:
   const [working,work]=useState(false),[error,fail]=useState(""),[photo,setPhoto]=useState(""),[saved,mark]=useState("");
   const [frame,preview]=useState<string|null>(null);
   const [view,show]=useState<"model"|"photo"|"drawing">("model");
-  useEffect(()=>{
-    const controller=new AbortController();
-    const {signal}=controller;
-    import("./FinalView").then(m=>signal.aborted?"":m.finalView(model,finish,side,room,signal))
-      .then(img=>{if(!signal.aborted)preview(img||"")})
-      .catch(()=>{if(!signal.aborted)preview("")});
-    return ()=>controller.abort();
-  },[model,room,side,finish]);
   const ref=useRef(false);
   const photoArea=useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const {signal} = controller;
+    const render = () => {
+      if (signal.aborted) return;
+      import("./FinalView")
+        .then(m => signal.aborted ? "" : m.finalView(model, finish, side, room, signal))
+        .then(img => { if (!signal.aborted) preview(img || ""); })
+        .catch(() => { if (!signal.aborted) preview(""); });
+    };
+    // On phones, someone checking rates may never scroll down to the preview.
+    const area = photoArea.current;
+    if (area && window.matchMedia("(max-width: 760px)").matches &&
+        "IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        render();
+      }, { rootMargin: "80px 0px" });
+      observer.observe(area);
+      return () => {
+        observer.disconnect();
+        controller.abort();
+      };
+    }
+    render();
+    return () => controller.abort();
+  }, [model, room, side, finish]);
   const name=room?roomName(room,hi):[l("Front","सामने"),l("Left","बायाँ"),l("Right","दायाँ")][side];
   async function generate(){
     const svg=target.current?.querySelector<SVGSVGElement>(room?"svg.roomPreview":"svg.facade");
@@ -249,7 +269,7 @@ export function Picture({projectId,model,goal,finish,room,side,target,children}:
       <p>{l("Example from a three-storey demo house. Your own design will vary.","यह तीन मंज़िल के डेमो घर का उदाहरण है। आपकी साइट का लुक अलग होगा।")}</p>
       <div>
         <figure><img loading="lazy" src="/preview-example.webp" alt={l("Demo 3D view","डेमो का 3D दृश्य")}/><figcaption>{l("3D preview","3D झलक")}</figcaption></figure>
-        <figure><img loading="lazy" src="/finished-example.webp" alt={l("Demo photo concept","डेमो की AI तस्वीर")}/><figcaption>{l("Illustrative AI finish","AI से बना नमूना")}</figcaption></figure>
+        <figure><picture><source media="(max-width: 760px)" srcSet="/storeys-mobile.webp"/><img loading="lazy" src="/finished-example.webp" alt={l("Demo photo concept","डेमो की AI तस्वीर")}/></picture><figcaption>{l("Illustrative AI finish","AI से बना नमूना")}</figcaption></figure>
       </div>
     </details>}
   </div>

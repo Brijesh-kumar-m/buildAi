@@ -438,7 +438,9 @@ header {
   text-overflow: ellipsis;
 }
 kbd {
-  font: 500 12px "Inter Variable";
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
   margin-left: auto;
   padding: 3px 6px;
   background: white;
@@ -2030,3 +2032,14 @@ input::file-selector-button {
 }
 .loginLinks{display:grid;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .loginLinks a{white-space:normal;height:auto;justify-content:center;text-align:center}
+
+.cover picture {
+  display: contents;
+}
+/* Use phone system fonts for Latin text. Keep the Hindi webfont and its
+   shaping on devices without a native Devanagari face. */
+@media (max-width: 760px) {
+  html {
+    font-family: Arial, "Noto Sans Devanagari Variable", sans-serif;
+  }
+}

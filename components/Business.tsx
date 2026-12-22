@@ -96,6 +96,7 @@ export default function Business() {
   const { hi, l, state, save } = useApp(),
     [open, show] = useState(false),
     [data, set] = useState<Inbox>(),
+    [summary, setSummary] = useState<{ published: boolean; count: number }>(),
     [busy, wait] = useState(false),
     [error, fail] = useState(""),
     [edit, change] = useState(false),
@@ -123,11 +124,15 @@ export default function Business() {
     }
   }
   useEffect(() => {
-    void run({ op: "read" });
+    let active = true;
+    api<{ published: boolean; count: number }>("business", { op: "summary" })
+      .then(info => { if (active) setSummary(info); })
+      .catch(() => {}); // Opening the inbox always fetches the latest details.
+    return () => { active = false; };
   }, []);
   const card = data?.card,
     leads = data?.leads || [],
-    count = leads.filter((x) => x.status === "new").length;
+    count = data ? leads.filter((x) => x.status === "new").length : summary?.count ?? 0;
   const status = {
     new: l("New", "नई पूछताछ"),
     called: l("Contacted", "बात हुई"),
@@ -164,7 +169,7 @@ export default function Business() {
             {l("Portfolio & enquiries", "पोर्टफोलियो और नए काम की पूछताछ")}
           </strong>
           <small>
-            {card?.link
+            {(card ? card.link : summary?.published)
               ? l("See requests and share your card", "फ़ोन नंबर देखें या परिचय भेजें")
               : l(
                   "Make a business card your customers can share",
@@ -188,6 +193,7 @@ export default function Business() {
           }}
         >
           <div className="homeForm">
+            {busy && !data && <div className="loader" role="status" aria-label={l("Loading", "खुल रहा है")} />}
             {error && (
               <p role="alert" className="error">
                 {error}

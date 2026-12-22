@@ -12,8 +12,9 @@ export async function finalView(
   room: Room | undefined,
   signal: AbortSignal,
 ) {
+  const mobile = window.matchMedia("(max-width: 760px)").matches;
   const env = await new T.TextureLoader()
-    .loadAsync("/garden-light.jpg")
+    .loadAsync(mobile ? "/garden-light-mobile.webp" : "/garden-light.jpg")
     .catch(() => null);
   if (signal.aborted) {
     env?.dispose();

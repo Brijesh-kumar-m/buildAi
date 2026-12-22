@@ -1,20 +1,47 @@
 "use client";
 import { hindiLevel } from "../../domain/plan";
-import { RateWork } from "../../components/Portfolio";
-import { PlanOptions } from "../../components/PlanOptions";
-import { ShareCard } from "../../components/Business";
 import { useState, useEffect, useRef } from "react";
 import { House, LogOut, RefreshCw, Files, KeyRound } from "lucide-react";
 import { Logo } from "../../components/ui";
-import { Thread } from "../../components/CustomerAccess";
-import Customer3D from "../../components/Customer3D";
-import PlanDrawing from "../../components/PlanDrawing";
-import { Facade, Interior } from "../../components/Facades";
 import { roomKey } from "../../domain/scope";
 import { PrayerNote } from "../../components/PrayerNote";
 import { prayerConflict, roomName } from "../../domain/plan";
 import { rupees as rs } from "../../domain/model";
 import { customerAPI as api, type CustomerView } from "../../domain/customer";
+import dynamic from "next/dynamic";
+const loading = () => (
+  <div className="loader" role="status" aria-label="खुल रहा है" />
+);
+const PlanOptions = dynamic(
+  () => import("../../components/PlanOptions").then((m) => m.PlanOptions),
+  { loading },
+);
+const ShareCard = dynamic(
+  () => import("../../components/Business").then((m) => m.ShareCard),
+  { loading },
+);
+const Thread = dynamic(
+  () => import("../../components/CustomerAccess").then((m) => m.Thread),
+  { loading },
+);
+const Customer3D = dynamic(() => import("../../components/Customer3D"), {
+  loading,
+});
+const PlanDrawing = dynamic(() => import("../../components/PlanDrawing"), {
+  loading,
+});
+const RateWork = dynamic(
+  () => import("../../components/Portfolio").then((m) => m.RateWork),
+  { loading },
+);
+const Facade = dynamic(
+  () => import("../../components/Facades").then((m) => m.Facade),
+  { loading },
+);
+const Interior = dynamic(
+  () => import("../../components/Facades").then((m) => m.Interior),
+  { loading },
+);
 export default function Customer() {
   const [hi, lang] = useState(true),
     [id, setID] = useState(""),
@@ -565,7 +592,7 @@ export default function Customer() {
                     href={"/api/customer/file/" + f.id}
                   >
                     {f.photo ? (
-                      <img alt="" src={"/api/customer/file/" + f.id} />
+                      <img loading="lazy" decoding="async" alt="" src={"/api/customer/file/" + f.id} />
                     ) : (
                       <Files />
                     )}

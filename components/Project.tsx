@@ -50,13 +50,9 @@ import {
   url,
   type Page,
 } from "./ui";
-import { TaskLine, Activity, coverUrl } from "./Dashboard";
+import { TaskLine, Activity, SiteCover } from "./Dashboard";
 import dynamic from "next/dynamic";
 const SiteBook = dynamic(() => import("./SiteBook"));
-const Studio = dynamic(() => import("./Studio"), {
-  loading: () => <div className="loader" />,
-});
-import { Architecture } from "./Artwork";
 export function Details() {
   const { p, page, state, go, open, l, v, title } = useApp();
   if (!p)
@@ -74,8 +70,6 @@ export function Details() {
         </Blank>
       </div>
     );
-  if ((page === "plan" || page === "3d" || page === "design") && !p.archived)
-    return <Studio key={p.id + ":" + p.approvedId} p={p} />;
   return (
     <div key={p.id + page}>
       <button className="back" onClick={() => go("projects")}>
@@ -251,7 +245,7 @@ function Overview({ p }: { p: Project }) {
         <div>
           <div className="panel">
             <div className="cover bigcover">
-              {p.cover ? <img src={coverUrl(p)} alt="" /> : <Architecture />}
+              <SiteCover p={p}/>
               <button
                 className="btn"
                 onClick={() => open({ type: "photo", p })}
@@ -444,7 +438,7 @@ function Module({ p }: { p: Project }) {
               {r.file?.mime.startsWith("image") && (
                 <a target="_blank" rel="noreferrer" href={url(r.file.id)}>
                   <img
-                    className="thumb"
+                    className="thumb" loading="lazy" decoding="async"
                     src={url(r.file.id)}
                     alt={r.file.name}
                   />

@@ -29,6 +29,11 @@ import WhatsAppIcon from "./WhatsAppIcon";
 import { PublicWork } from "./Portfolio";
 import "../app/portfolio/portfolio.css";
 
+declare global {
+  interface Window {
+    portfolioVisit?: Promise<Card | null>;
+  }
+}
 type L = (en: string, hi: string) => string;
 function services(l: L) {
   return [
@@ -143,7 +148,14 @@ export default function Showcase({ website = false }: { website?: boolean }) {
       const link = website ? "portfolio" : location.hash.slice(1);
       const id = ++revision;
       load(undefined);
-      customerAPI<Card>("visit", { link })
+      if (!website && !/^[a-f0-9]{40}$/.test(link)) {
+        load(null);
+        return;
+      }
+      const pending = website && !reload ? window.portfolioVisit : undefined;
+      if (pending) delete window.portfolioVisit;
+      const request = () => customerAPI<Card>("visit", { link });
+      (pending ? pending.then(card => card ?? request()) : request())
         .then((card) => {
           if (id === revision) load({ card, key: link });
         })
@@ -707,6 +719,7 @@ function Site({
         >
           <img
             src="/manohar-babu-card.png"
+            loading="lazy"
             alt={l(
               "Manohar Babu, home construction in Mirzapur. Scan to open the portfolio.",
               "मनोहर बाबू, भवन निर्माण ठेकेदार, मिर्ज़ापुर। पोर्टफोलियो खोलने के लिए QR स्कैन करें।",

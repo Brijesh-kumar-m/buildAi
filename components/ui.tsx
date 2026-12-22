@@ -37,8 +37,8 @@ import {
   type Project,
   type Row,
   type Change,
-  rupees,
 } from "../domain/model";
+import { rupees } from "../domain/currency";
 export const pages = {
   home: ["Dashboard", "डैशबोर्ड", LayoutDashboard],
   projects: ["Projects", "सभी साइटें", FolderKanban],

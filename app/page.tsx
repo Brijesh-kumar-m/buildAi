@@ -1,44 +1,15 @@
 "use client";
 import { customerAPI } from "../domain/customer";
-import { DiaryProvider, DiaryCount, FieldNotice } from "../components/Diary";
-import PlainHelp from "../components/PlainHelp";
 import { useEffect, useState, useRef } from "react";
-import {
-  Bell,
-  Building2,
-  ChevronDown,
-  ChevronsUpDown,
-  Globe2,
-  Languages,
-  Search,
-  Sparkles,
-  X,
-  ArrowRight,
-  Ellipsis,
-  Settings,
-  House,
-  FolderKanban,
-  ListChecks,
-  Menu,
-  Plus,
-} from "lucide-react";
-import {
-  Context,
-  errors,
-  groups,
-  Logo,
-  modules,
-  pages,
-  tr,
-  type Page,
-  type Popup,
-  type VM,
-  useApp,
-} from "../components/ui";
-import { Dashboard, Projects, alerts, Activity } from "../components/Dashboard";
-import { Details } from "../components/Project";
-import { api, Account, Dialogs, AuthForm } from "../components/Dialogs";
-import { of, openTask, today, type State } from "../domain/model";
+import dynamic from "next/dynamic";
+import { ArrowRight, FolderKanban, X } from "lucide-react";
+import { Context, errors, Logo, modules, pages, tr, type Page, type Popup, type VM } from "../components/ui";
+import { api, AuthForm } from "../components/SignIn";
+import type { State } from "../domain/model";
+
+const Workspace = dynamic(() => import("../components/Workspace"), {
+  loading: () => <div className="splash"><Logo /><div className="loader" /></div>,
+});
 // Vercel test instances may lose a temporary demo. Check the cookie before
 // displaying data. Never replace a real account or replay an uncertain write.
 async function startDemo() {
@@ -52,196 +23,6 @@ async function startDemo() {
     }
   }
   throw Error("DEMO_LOST");
-}
-function Sidebar() {
-  const { state, go, open, l, title, page } = useApp(),
-    u = state.user;
-  const count = state.projects
-    .filter((p) => !p.archived)
-    .flatMap((x) => of(x, "task"))
-    .filter((t) => t.due === today() && openTask(t)).length;
-  return (
-    <aside>
-      <button className="brand" onClick={() => go("home")}>
-        <Logo />
-      </button>
-      <nav>
-        {groups.map((group, i) => (
-          <section key={i}>
-            <h4>
-              {
-                [
-                  l("Workspace", "वर्कस्पेस"),
-                  l("Site management", "साइट का काम"),
-                  l("Finance & files", "हिसाब और फ़ाइलें"),
-                ][i]
-              }
-            </h4>
-            {group.map((k) => {
-              const Icon = pages[k][2];
-              return (
-                <button
-                  key={k}
-                  onClick={() => go(k)}
-                  className={
-                    page === k || (k === "projects" && page === "overview")
-                      ? "active"
-                      : ""
-                  }
-                >
-                  <Icon size={19} />
-                  {title(k)}
-                  {k === "site" && <DiaryCount />}
-                  {k === "tasks" && count > 0 && (
-                    <span className="badge">{count}</span>
-                  )}
-                </button>
-              );
-            })}
-          </section>
-        ))}
-      </nav>
-      <div className="asidefoot">
-        <button
-          className={"setting " + (page === "settings" ? "active" : "")}
-          onClick={() => go("settings")}
-        >
-          <Settings size={19} />
-          {title("settings")}
-        </button>
-        <button className="org" onClick={() => open({ type: "account" })}>
-          <span className="orgicon">
-            <Building2 size={19} />
-          </span>
-          <div>
-            <strong>{u.org}</strong>
-            <small>
-              {u.demo
-                ? l("Demo account", "डेमो खाता")
-                : l("Contractor", "ठेकेदार")}
-            </small>
-          </div>
-          <ChevronsUpDown size={15} />
-        </button>
-      </div>
-    </aside>
-  );
-}
-function Shell() {
-  const { l, hi, state, page, go, open, title } = useApp();
-  const initials = state.user.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((x) => x[0])
-    .join("")
-    .toUpperCase();
-  return (
-    <>
-      <Sidebar />
-      <header>
-        <button className="mobilebrand" onClick={() => go("home")}>
-          <Logo />
-        </button>
-        <button
-          className="search"
-          onClick={() => open({ type: "search" })}
-          aria-label={l("Search", "खोजें")}
-        >
-          <Search size={18} />
-          <span>
-            {l("Search projects, clients, tasks…", "प्रोजेक्ट, ग्राहक, काम खोजें…")}
-          </span>
-          <kbd>⌘ K</kbd>
-        </button>
-        <div className="headright">
-          {hi && <PlainHelp />}
-          <button
-            className="assistantbtn"
-            onClick={() => open({ type: "ask" })}
-          >
-            <Sparkles size={17} />
-            {l("Ask BuildAI", "BuildAI से पूछें")}
-          </button>
-          <span className="divider" />
-          <button className="lang" onClick={() => open({ type: "language" })}>
-            <Languages size={19} />
-            {hi ? "हिंदी" : "EN"}
-            <ChevronDown size={14} />
-          </button>
-          <button
-            className="bell iconbtn"
-            onClick={() => open({ type: "notifications" })}
-            aria-label={l("Notifications", "सूचनाएँ")}
-          >
-            <Bell size={21} />
-            {alerts(state.projects, l).length > 0 && <i />}
-          </button>
-          <button
-            className="avatar"
-            aria-label={l("My account", "मेरा खाता")}
-            onClick={() => open({ type: "account" })}
-          >
-            <b>{initials}</b>
-            <ChevronDown size={15} />
-          </button>
-        </div>
-      </header>
-      <main>
-        <div className="container">
-          {page !== "site" && <FieldNotice hi={hi} />}
-          {page === "home" ? (
-            <Dashboard />
-          ) : page === "projects" || page === "clients" ? (
-            <Projects key={page} clients={page === "clients"} />
-          ) : page === "settings" ? (
-            <>
-              <div className="pagetitle">
-                <h1>{title("settings")}</h1>
-              </div>
-              <div className="columns">
-                <div className="panel pad">
-                  <Account />
-                </div>
-                <div className="panel pad">
-                  <h2>{l("Recent activity", "हाल की गतिविधि")}</h2>
-                  <Activity />
-                </div>
-              </div>
-            </>
-          ) : (
-            <Details />
-          )}
-        </div>
-      </main>
-      <footer>
-        {(
-          [
-            [House, l("Home", "होम"), "home"],
-            [FolderKanban, title("projects"), "projects"],
-            [Sparkles, "BuildAI", "ask"],
-            [ListChecks, title("tasks"), "tasks"],
-            [Menu, l("More", "और"), "menu"],
-          ] as const
-        ).map(([I, name, key]) => (
-          <button
-            key={key}
-            onClick={() =>
-              key === "menu" || key === "ask" ? open({ type: key }) : go(key)
-            }
-            className={
-              key === page || (key === "projects" && page === "overview")
-                ? "selected"
-                : ""
-            }
-          >
-            <I size={21} />
-            {name}
-          </button>
-        ))}
-      </footer>
-      <Dialogs />
-    </>
-  );
 }
 export default function App() {
   const [hi, H] = useState(true),
@@ -316,6 +97,15 @@ export default function App() {
     ? state?.projects.find((x) => x.id === pid) ||
       state?.projects.find((x) => !x.archived)
     : undefined;
+  // On a direct link, fetch the selected drawing tools alongside the workspace.
+  // The dashboard and sign-in pages never request the 3D engine.
+  useEffect(() => {
+    if (!p || p.archived || !["plan","design","3d"].includes(page)) return;
+    void import("../components/Studio").catch(() => {});
+    if (page === "3d") void import("../components/Viewer").catch(() => {});
+    if (page === "design") void import("../components/Design").catch(() => {});
+  }, [p?.id, p?.archived, page]);
+
   // Listen only for the selected project. Avoid replacing an open form or an in-flight save.
   useEffect(() => {
     if (
@@ -452,6 +242,7 @@ export default function App() {
       <div className="splash">
         <Logo />
         <div className="loader" />
+        <small role="status">{l("Opening your workspace…", "वर्कस्पेस खुल रहा है…")}</small>
       </div>
     );
   return (
@@ -514,9 +305,8 @@ export default function App() {
           </section>
         </main>
       ) : state ? (
-        <DiaryProvider
+        <Workspace
           key={state.user.id}
-          user={state.user.id}
           done={async () => {
             try {
               const { state: next } = await api("state");
@@ -530,9 +320,7 @@ export default function App() {
                 );
             } catch {}
           }}
-        >
-          <Shell />
-        </DiaryProvider>
+        />
       ) : (
         <div className="splash">
           <div className="panel pad loginbox">
