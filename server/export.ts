@@ -54,6 +54,7 @@ const sourceFiles = [
   "components/RouteTour.tsx",
   "domain/path.ts",
   "scripts/verify-build.mjs",
+  "scripts/browser-regression.py",
   "domain/vastu.ts",
   "domain/stair.ts",
   "domain/parcel.ts",

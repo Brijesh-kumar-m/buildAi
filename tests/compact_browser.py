@@ -76,8 +76,19 @@ with sync_playwright() as pw:
     click("English")
     click("2D Floor plan")
     p.locator(".spaceGuide summary").click()
-    click("Generate with a store")
-    expect(p.locator(".paper [aria-label^=Store]").first).to_be_visible()
+    # The initial 30 × 50 layout already includes a store. Check that
+    # the guide offers the action only on a layout that needs one.
+    store=p.locator(".paper [aria-label^=Store]")
+    generate=p.locator(".spaceGuide").get_by_role("button",name="Generate with a store",exact=True)
+    expect(store.first).to_be_visible()
+    expect(generate).to_have_count(0)
+    p.get_by_label("Select project",exact=True).select_option(label="Kapoor House")
+    expect(p.locator(".briefDetails")).to_contain_text("20 × 50")
+    p.locator(".spaceGuide:not([open]) > summary").click()
+    expect(store).to_have_count(0)
+    generate.click()
+    expect(store.first).to_be_visible()
+    expect(generate).to_have_count(0)
     assert not errors, errors
     browser.close()
     print("Compact planning and room cameras passed")

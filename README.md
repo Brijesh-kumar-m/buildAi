@@ -166,7 +166,18 @@ Next.js App Router, React, TypeScript and Zod. The service uses Node's built-in 
 
 ## Verification and deployment boundaries
 
-Run `npm test` for accounting, isolation, file access, rollback, recovery, intent and data-integrity checks. For the browser scenario, run a separate disposable server with demo enabled. Use Python with Playwright and Chromium at /usr/bin/chromium, then run `python tests/browser.py`. The test creates synthetic records and an isolated account. It exercises the phone workflow, switches to desktop for the report and archive, checks data export and signs in again. Never run it against production records.
+Run `npm test` for accounting, isolation, file access, rollback, recovery, intent and data-integrity checks.
+
+### Browser regressions
+
+On Linux use the standard development checkout, Node.js 24, Chromium at `/usr/bin/chromium` and Python 3 with Playwright 1.51 or newer. The six scenarios exercise project records and uploads, 2D edits and undo, plot corners and stairs, offline entries and stock transfers, compact layouts and room views, and design approval and delivery.
+
+```sh
+npm run build
+npm run test:browser:regression
+```
+
+The runner starts the local production build on a loopback port with disposable demo records. It ignores the caller's URL and credentials. It prints the results directory for screenshots and per-test logs, stops the server and returns a nonzero exit code if a case fails. Rebuild after app changes. To run just the plan checks, use `npm run test:browser:regression -- plan_browser survey_browser`. The individual Python scripts write synthetic data and must only target a disposable test server.
 
 The included settings suit a private pilot. A personal Cloud preview is temporary. Use isolated hosting with persistent storage, TLS and trusted forwarding headers, access restrictions, backups and restored-copy checks before entering real client records. Registration defaults to open in the standard development ZIP. The Hostinger package only permits an owner to register once and requires the setup code. Create the first account privately, set BUILDAI_REGISTRATION=closed and restart before opening access. Limit request sizes at the proxy, restrict uploads, add malware scanning, monitor errors and configure encrypted off-site backups. There is no external email verification, identity verification for invited clients, separate worker login, offline financial ledger or automated backup schedule. The app loads one organization's records at a time. Large deployments need pagination and storage quotas.
 

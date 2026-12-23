@@ -9,7 +9,7 @@ errors=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
     tab=browser.new_page(viewport={"width":1370,"height":960})
-    tab.set_default_timeout(12000)
+    tab.set_default_timeout(45000)
     tab.on("pageerror",lambda err:errors.append(str(err)))
     tab.on("dialog",lambda d:d.accept())
     tab.on("console",lambda evt:print("console",evt.text[:200]) if evt.type=="error" else None)
@@ -51,7 +51,10 @@ with sync_playwright() as p:
         def unselected():
             return tab.locator('.paper .spaceHit[aria-pressed="false"]').evaluate_all("nodes=>nodes.map(x=>x.getAttribute('aria-label'))")
         others=unselected()
-        handle=tab.locator('[data-side="bottom"]')
+        handle=tab.locator('.paper [data-side="bottom"]')
+        # The editor may have scrolled the wall handle below the viewport.
+        handle.scroll_into_view_if_needed()
+        expect(handle).to_be_in_viewport(ratio=0.9)
         h=handle.bounding_box()
         tab.mouse.move(h["x"]+h["width"]/2,h["y"]+h["height"]/2)
         tab.mouse.down()
@@ -60,6 +63,8 @@ with sync_playwright() as p:
         expect(tab.locator(".editorArea")).not_to_contain_text("12 × 12 ft")
         assert unselected()==others
         click("Undo")
+        # Undo clears the selection, so verify the restored dimensions on the plan.
+        expect(tab.locator(".paper").get_by_role("button",name="Master 12 × 12",exact=True)).to_be_visible()
         print("Wall and room edits passed")
         click("Save plan")
         tab.locator("dialog input[type=checkbox]").check()

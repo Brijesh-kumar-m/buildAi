@@ -5,7 +5,7 @@ import os,tempfile
 base=os.getenv("URL","http://localhost:3000")
 out=Path(os.environ.get('BUILD_ARTIFACTS') or tempfile.mkdtemp())
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path="/usr/bin/chromium",args=['--no-sandbox','--enable-unsafe-swiftshader'])
  p=b.new_page(viewport={'width':1380,'height':920})
  errors=[]
  def bind(page):
@@ -25,7 +25,12 @@ with sync_playwright() as pw:
   p.evaluate("document.fonts.ready")
   snap("design")
   click("हिंदी");click("English")
-  click("Minimal");click("Left");click("Interiors")
+  # Switching the finish and view can each start a fresh render on software WebGL.
+  for option in (p.locator(".buildGallery").get_by_role("button",name="Minimal",exact=True),
+                 p.locator(".buildMini").get_by_role("button",name="Left",exact=True)):
+   option.click(timeout=90000)
+   expect(option).to_have_attribute("aria-pressed","true",timeout=30000)
+  click("Interiors")
   click("Heritage")
   snap("room")
   click("Cost")

@@ -9,6 +9,7 @@
     "start": "next start -H 0.0.0.0",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
+    "test:browser:regression": "python3 scripts/browser-regression.py",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs"
   },

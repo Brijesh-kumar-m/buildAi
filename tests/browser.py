@@ -8,8 +8,9 @@ base=os.environ.get("URL","http://localhost:3000")
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
- p.set_default_timeout(21000)
- p.on('pageerror',lambda x: print('ERROR',x))
+ p.set_default_timeout(45000)
+ errors=[]
+ p.on('pageerror',lambda x: errors.append(str(x)))
  p.on('console',lambda x: print(x.type,x.text[:250]) if x.type in ['warning','error'] else None)
  p.on('dialog',lambda d: d.accept())
  p.on('response',lambda r: print('API ERR',r.status,r.url,r.text()[:100]) if r.status>=400 else None)
@@ -17,12 +18,16 @@ with sync_playwright() as pw:
  def shot(name):p.screenshot(path=str(folder / (name+'.png')))
  def btn(name,where=None):
   (where or p).get_by_role("button",name=name,exact=True).first.click()
- def field(name):return p.get_by_label(re.compile('^'+re.escape(name))).first
+ # Closed stock panels can contain a matching label and upload input.
+ def field(name):
+  return p.get_by_label(re.compile('^'+re.escape(name))).filter(visible=True)
+ def upload(file):
+  p.locator('dialog[open] input[type=file]').set_input_files(file)
  def put(name,s):field(name).fill(str(s))
  def cont():btn("Continue")
  def save():
   btn('Save',p.locator("dialog"))
-  expect(p.locator("dialog")).to_have_count(0,timeout=9000)
+  expect(p.locator("dialog")).to_have_count(0,timeout=22000)
  def tab(name):
   btn(name,p.locator('.tabs'))
   p.wait_for_timeout(100)
@@ -62,16 +67,16 @@ with sync_playwright() as pw:
   btn("Pay");put("Amount",300);save()
   shot("labour")
   tab("Expenses");btn("Add expense");put("Amount",2000);put("Paid to","Ravi")
-  p.locator('input[type=file]').set_input_files(str(folder / 'boq.pdf'))
+  upload(str(folder / 'boq.pdf'))
   save()
   tab("Payments");btn("Record receipt");put("Amount",500000);put("Reference","1001");save()
   print('LEDGER VERIFIED',flush=True)
   tab("Tasks");btn("Add task");put("Task name","Flooring");save();btn("Toggle Flooring")
   expect(p.locator(".checked")).to_have_count(1)
   tab("Progress");btn("Update progress");put("Overall progress",20);put("Notes","बीस प्रतिशत काम पूरा हुआ")
-  p.locator('input[type=file]').set_input_files('public/verma.jpg')
+  upload('public/verma.jpg')
   save();shot("progress")
-  tab("Documents");btn("Upload");p.locator("input[type=file]").set_input_files(str(folder / "boq.pdf"));save()
+  tab("Documents");btn("Upload");upload(str(folder / "boq.pdf"));save()
   p.reload(timeout=60000);p.locator('.tabs').wait_for()
   result=state()['projects'][0];print('RELOAD',result['totals'],flush=True)
   assert result['totals']['stock'][0]['left']==35
@@ -105,6 +110,7 @@ with sync_playwright() as pw:
   p.locator('main').wait_for()
   assert len(state()['projects'])==1 and not state()['projects'][0]['archived']
   shot("mydashboard")
+  assert not errors,errors
   print('FULL FLOW PASSED')
  except Exception:
   shot('error');print(p.locator('body').inner_text()[-1200:]);traceback.print_exc()
