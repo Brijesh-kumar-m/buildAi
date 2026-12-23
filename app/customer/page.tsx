@@ -340,7 +340,12 @@ export default function Customer() {
               <strong>{data.progress}%</strong>
             </div>
             <progress value={data.progress} max="100" />
-            <small>यह पेज खुला रहने पर हर 30 सेकंड में ताज़ा होता है।</small>
+            <small>
+              {l(
+                "This page refreshes every 30 seconds.",
+                "यह पेज हर 30 सेकंड में अपने आप अपडेट होता है।",
+              )}
+            </small>
             {data.handover && (
               <article className="buildStack">
                 <h2>मकान की सुपुर्दगी · {data.handover.date}</h2>
