@@ -209,17 +209,19 @@ export function createScene(
     fitting = false;
     draw();
   }
+  const viewport = new T.Vector2();
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(
-      Math.min(
-        window.devicePixelRatio || 1,
-        options?.flight === undefined ? 1.8 : 1,
-      ),
+    const ratio = Math.min(
+      window.devicePixelRatio || 1,
+      options?.flight === undefined ? 1.8 : 1,
     );
-    renderer.setSize(w, h, false);
+    // ResizeObserver also fires on mount. Allocate the drawing buffer once.
+    renderer.getSize(viewport);
+    if (viewport.x !== w || viewport.y !== h || renderer.getPixelRatio() !== ratio)
+      renderer.setDrawingBufferSize(w, h, ratio);
     eye.aspect = w / h;
     eye.updateProjectionMatrix();
     if (inside) {

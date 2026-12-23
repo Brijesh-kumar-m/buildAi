@@ -106,6 +106,7 @@ const sourceFiles = [
   "components/PlainHelp.tsx",
   "components/CustomerAccess.tsx",
   "components/Customer3D.tsx",
+  "components/ModelLoader.tsx",
   "components/Business.tsx",
   "components/ShareQR.tsx",
   "app/customer/page.tsx",

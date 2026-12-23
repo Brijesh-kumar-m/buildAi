@@ -1103,7 +1103,3 @@
   max-width: 420px;
   font-weight: 600;
 }
-.pf .pfHeroArt .pfImage:disabled {
-  opacity: 1;
-  cursor: default;
-}

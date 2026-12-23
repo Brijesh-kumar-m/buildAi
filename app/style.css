@@ -2040,6 +2040,6 @@ input::file-selector-button {
    shaping on devices without a native Devanagari face. */
 @media (max-width: 760px) {
   html {
-    font-family: Arial, "Noto Sans Devanagari Variable", sans-serif;
+    font-family: Arial, "Noto Sans Devanagari", "Kohinoor Devanagari", "Noto Sans Devanagari Variable", sans-serif;
   }
 }

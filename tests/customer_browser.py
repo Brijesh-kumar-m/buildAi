@@ -27,6 +27,18 @@ with sync_playwright() as pw:
  c=page(390)
  guest=page(370)
  try:
+  # The public calls to action must navigate even before the JS and
+  # publication check finish. No form or contact details at this stage.
+  early=b.new_page(java_script_enabled=False,viewport={"width":360,"height":800})
+  early.goto(url+"/portfolio")
+  for target in ("pfIdeas","callback"):
+   early.locator('.pfCopy a[href="#'+target+'"]').click()
+   expect(early.locator("#"+target)).to_be_in_viewport()
+  assert not early.locator("form,.pfNumbers,.pfFooter").count()
+  early.goto(url+"/recommend#"+"a"*40)
+  assert not early.locator(".pfCopy,form,.pfNumbers").count()
+  early.close()
+  print("Public navigation before scripts and private referral gate passed")
   p.goto(url)
   p.locator(".businessStrip").wait_for(timeout=45000)
   snap(p,"home")

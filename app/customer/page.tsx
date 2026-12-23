@@ -9,6 +9,7 @@ import { prayerConflict, roomName } from "../../domain/plan";
 import { rupees as rs } from "../../domain/model";
 import { customerAPI as api, type CustomerView } from "../../domain/customer";
 import dynamic from "next/dynamic";
+import { modelLoader } from "../../components/ModelLoader";
 const loading = () => (
   <div className="loader" role="status" aria-label="खुल रहा है" />
 );
@@ -24,9 +25,9 @@ const Thread = dynamic(
   () => import("../../components/CustomerAccess").then((m) => m.Thread),
   { loading },
 );
-const Customer3D = dynamic(() => import("../../components/Customer3D"), {
-  loading,
-});
+const { Model: Customer3D, start: start3D } = modelLoader(
+  () => import("../../components/Customer3D"),
+);
 const PlanDrawing = dynamic(() => import("../../components/PlanDrawing"), {
   loading,
 });
@@ -488,7 +489,11 @@ export default function Customer() {
                   <button
                     key={i}
                     aria-pressed={tab === i}
-                    onClick={() => choose(i)}
+                    onPointerDown={i === 1 ? start3D : undefined}
+                    onClick={() => {
+                      if (i === 1) start3D();
+                      choose(i);
+                    }}
                   >
                     {x}
                   </button>
@@ -544,6 +549,7 @@ export default function Customer() {
                 </div>
               ) : tab === 1 ? (
                 <Customer3D
+                  preview={<PlanDrawing model={d.model} floor={floor} hi={hi} miniature />}
                   key={d.id}
                   d={d}
                   f={floor}

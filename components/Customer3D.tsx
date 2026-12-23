@@ -1,6 +1,6 @@
 import {RouteTour} from "./RouteTour";
 import { StairTour } from "./StairTour";
-import type { createScene } from "./ModelScene";
+import { createScene } from "./ModelScene";
 import { useEffect, useRef, useState } from "react";
 import { type ReviewData } from "../domain/scope";
 export default function Client3D({
@@ -26,28 +26,18 @@ export default function Client3D({
     [stack, separate] = useState(false),
     [sun, time] = useState(1);
   useEffect(() => {
-    let closed = false,
-      dispose: (() => void) | undefined;
-    import("./ModelScene")
-      .then(({ createScene }) => {
-        if (closed || !ref.current) return;
-        const s = createScene(
-          ref.current,
-          d.model,
-          () => {},
-          () => {},
-        );
-        if (!s) return fail(true);
-        dispose = s.dispose;
-        scene.current = s;
-        loaded(drawingKey);
-      })
-      .catch(() => fail(true));
-    return () => {
-      closed = true;
-      scene.current = null;
-      dispose?.();
-    };
+    try {
+      const current = createScene(ref.current!, d.model, () => {}, () => {});
+      if (!current) return fail(true);
+      scene.current = current;
+      loaded(drawingKey);
+      return () => {
+        scene.current = null;
+        current.dispose();
+      };
+    } catch {
+      fail(true);
+    }
   }, [drawingKey]);
   // Reuse the renderer for the same drawing, including across light changes.
   useEffect(() => {

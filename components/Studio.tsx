@@ -92,11 +92,9 @@ import PlanDrawing, { FloorPicker } from "./PlanDrawing";
 import { tones } from "./Furniture";
 
 import dynamic from "next/dynamic";
+import { modelLoader } from "./ModelLoader";
 const Design = dynamic(() => import("./Design"));
-const Viewer = dynamic(() => import("./Viewer"), {
-  ssr: false,
-  loading: () => <div className="panel noPlan">3D …</div>,
-});
+const { Model: Viewer } = modelLoader(() => import("./Viewer"));
 type L = (en: string, hi: string) => string;
 type Revision = Row<"plan">;
 const floorName = (f: number, l: L) =>
@@ -1399,13 +1397,15 @@ export default function Studio({ p }: { p: Project }) {
         commit={commit}
       />
     ) : null;
+  const comparing = page !== "3d";
   const pair = useMemo(() => {
+    if (!comparing) return [];
     const shared = (p.approvedPair ?? []).flatMap((id) => {
       const x = p.rows.find((r) => r.id === id);
       return x && (x.kind === "plan" || x.kind === "design") ? [x.model] : [];
     });
     return model ? shortlist(options, model, state.learning, shared) : [];
-  }, [model, options, state.learning, p.approvedPair, p.rows]);
+  }, [comparing, model, options, state.learning, p.approvedPair, p.rows]);
   const optionLetter = "AB"[
     Math.max(
       0,
@@ -1433,6 +1433,8 @@ export default function Studio({ p }: { p: Project }) {
   if (page === "3d" && model)
     return (
       <Viewer
+        hi={hi}
+        preview={<PlanDrawing model={model} floor={floor} hi={hi} miniature />}
         key={JSON.stringify(model) + designId}
         approval={approval}
         designId={approvedOpen && approved?.kind === "plan" ? "" : designId}

@@ -160,6 +160,9 @@ export default function App() {
     };
   }, [p?.id, p?.approvedId, p?.archived, page]);
   function go(k: Page, id?: string) {
+    // Start the heavy chunk on selection, before the hash change and rerender.
+    if (k === "3d" && state?.projects.some((x) => !x.archived && (!id || x.id === id)))
+      void import("../components/Viewer").catch(() => {});
     const target =
       k +
       (modules.includes(k)

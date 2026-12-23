@@ -328,6 +328,18 @@
   color: #435363;
   background: #f7f9fa;
 }
+.mPreview .floorSvg {
+  max-height: 72%;
+  max-width: 360px;
+}
+.mPreview .loader {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mPreview .loader {
+    animation: none;
+  }
+}
 .mStage.expanded {
   position: fixed;
   inset: 0;

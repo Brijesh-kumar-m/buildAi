@@ -172,8 +172,8 @@ export default function Showcase({ website = false }: { website?: boolean }) {
   }, [website, reload]);
   return (
     <div role="main" className="pf" lang={hi ? "hi" : "en"}>
-      {/* Only public, bundled copy and an example can be rendered before
-          publication is confirmed. Never use it for a private referral. */}
+      {/* Only bundled public examples and navigation may appear while waiting.
+          Keep private referrals, contact data and submissions gated. */}
       {page || (website && page === undefined) ? (
         <Site
           key={page?.key ?? "portfolio"}
@@ -383,6 +383,10 @@ function Site({
       prompt(l("Copy link", "लिंक कॉपी करें"), url);
     }
   }
+  // In-page links work before hydration. Private referral URLs rely on
+  // their existing hash, so keep button navigation on those pages.
+  const Action = publicSite ? "a" : "button";
+  const galleryTarget = card.gallery?.length ? "pfWork" : "pfIdeas";
   const hero = (
     <>
       <div role="banner" className="pfHeader">
@@ -464,7 +468,6 @@ function Site({
         <div className="pfHeroArt">
           <button
             className="pfImage"
-            disabled={pending}
             onClick={() => open(current)}
             aria-label={l("Enlarge image", "तस्वीर बड़ी करें")}
           >
@@ -474,7 +477,7 @@ function Site({
               )}
               <img src={current.src} alt={current.title} fetchPriority="high" />
             </picture>
-            {!pending && <span><Expand size={18} /></span>}
+            <span><Expand size={18} /></span>
           </button>
           <div className="pfSlide">
             <div aria-live="polite" className="pfCaption">
@@ -483,7 +486,7 @@ function Site({
                 {current.example ? label : l("Our work", "हमारा काम")}
               </small>
             </div>
-            {!pending && <div className="pfControls">
+            <div className="pfControls">
               <button
                 aria-label={l("Previous photo", "पिछली तस्वीर")}
                 onClick={() =>
@@ -501,7 +504,7 @@ function Site({
               >
                 <ArrowRight size={19} />
               </button>
-            </div>}
+            </div>
           </div>
         </div>
         <div className="pfWrap pfLead">
@@ -528,28 +531,32 @@ function Site({
               </em>
             </h1>
             <p>{card.work}</p>
-            {pending ? (
-              <div className="pfLoading pfOpening" role="status">
-                {l("Opening portfolio…", "पोर्टफोलियो खुल रहा है…")}
-                <span aria-hidden="true" />
-              </div>
-            ) : <div className="pfButtons">
-              <button className="pfCta" onClick={call}>
+            <div className="pfButtons">
+              <Action
+                className="pfCta"
+                href={publicSite ? "#callback" : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  call();
+                }}
+              >
                 <PhoneCall size={19} />
                 {l("Request a call", "काम की बात करें")}
-              </button>
-              <button
+              </Action>
+              <Action
                 className="pfOutline"
-                onClick={() =>
-                  jump(card.gallery?.length ? "pfWork" : "pfIdeas")
-                }
+                href={publicSite ? "#" + galleryTarget : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  jump(galleryTarget);
+                }}
               >
                 {card.gallery?.length
                   ? l("Our work", "काम देखें")
                   : l("See designs", "डिज़ाइन देखें")}
                 <ArrowRight size={18} />
-              </button>
-            </div>}
+              </Action>
+            </div>
             {card.phone && (
               <div className="pfNumbers">
                 <a href={"tel:+91" + card.phone}>
@@ -571,7 +578,6 @@ function Site({
       </section>
     </>
   );
-  if (pending) return hero;
   return (
     <>
       {hero}
@@ -716,6 +722,12 @@ function Site({
             </a>
           )}
         </div>
+        {pending ? (
+          <div className="pfLoading pfOpening" role="status">
+            {l("Opening the call request form…", "फ़ोन पर बात करने का फ़ॉर्म खुल रहा है…")}
+            <span aria-hidden="true" />
+          </div>
+        ) : (
         <Enquiry
           l={l}
           name={card.name}
@@ -727,8 +739,9 @@ function Site({
           sent={sent}
           done={done}
         />
+        )}
       </section>
-      {publicSite && (
+      {!pending && publicSite && (
         <section
           id="card"
           className="pfWrap pfVisiting"
@@ -776,7 +789,7 @@ function Site({
           </div>
         </section>
       )}
-      <div id="share" className="pfEnd">
+      {!pending && <div id="share" className="pfEnd">
         <div role="contentinfo" className="pfWrap pfFooter">
           <div>
             <strong>
@@ -812,7 +825,7 @@ function Site({
             </a>
           </div>
         </div>
-      </div>
+      </div>}
       <dialog
         className="pfZoom"
         ref={lightbox}
