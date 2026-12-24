@@ -1,3 +1,4 @@
+import { agent } from "../../../server/agent";
 import { reminders } from "../../../server/reminders";
 import { withBook, cloudFile } from "../../../server/supabase";
 import { cloud, managed, setupEnabled } from "../../../server/platform";
@@ -307,6 +308,10 @@ async function post(req: NextRequest, data: Awaited<ReturnType<NextRequest["json
     const action = req.nextUrl.pathname.split("/")[2],
       token = getToken(req);
     const ip = req.headers.get("x-real-ip") || "local";
+    if (action === "agent") {
+      rate(token + "/agent", 12);
+      return json(await agent(token, data));
+    }
     if(action==="design-advice"){
       rate(token+"/design-advice",5);
       return json(await designAdvice(token,data));

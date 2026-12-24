@@ -697,13 +697,34 @@ function change(
       record(a, "Edited", info.name, "", a.profile, info);
       return a.profile.id;
     }
-    const p = projectId
+    let p = projectId
       ? projects(org).find((p) => p.id === projectId)
       : undefined;
     if (projectId && !p) throw Error("MISSING");
     if (diary && p?.clientId !== diary.clientId) throw Error("CONFLICT");
-    if (action === "project") {
-      const value = projectSchema.parse({
+    // One transaction for the customer, site, draft and optional schedule.
+    const kit = action === "agentProject" ? z.object({
+      name: z.string().trim().min(1).max(120),
+      customer: z.string().trim().min(1).max(120),
+      model: buildingSchema,
+      budget: z.number().min(0).max(1e11),
+      confirmed: z.literal(true),
+      schedule: z.object({start:z.iso.date(),days:z.number().int().min(1).max(365)}).optional(),
+    }).strict().parse(data) : undefined;
+    if (kit && (crew || a.profile.role !== "contractor" || projectId || id || upload || input.client)) throw Error("AUTH");
+    if (action === "project" || kit) {
+      const brief = kit?.model.brief;
+      if (kit && (geometry(kit.model) || review(kit.model).length || prayerConflict(kit.model) || brief?.boundary))
+        throw Error("PLAN");
+      const value = projectSchema.parse(kit && brief ? {
+        name: kit.name, clientId: saveClient(a, { name:kit.customer }),
+        width:brief.width, length:brief.depth, floors:brief.floors, bedrooms:brief.beds,
+        bathrooms:brief.baths, road:brief.road, budget:kit.budget,
+        start:kit.schedule?.start,
+        features:["Living room",brief.kitchen&&"Kitchen",brief.dining&&"Dining",brief.parking&&"Parking",
+          brief.stairs&&"Staircase",brief.pooja&&"Pooja room",brief.store&&"Store",
+          brief.balcony&&"Balcony",brief.garden&&"Garden"].filter(Boolean),
+      } : {
         ...data,
         clientId: input.client ? saveClient(a, input.client) : data.clientId,
       });
@@ -733,7 +754,8 @@ function change(
         p ? projectSchema.parse(p) : null,
         value,
       );
-      return key;
+      if (!kit) return key;
+      p = projects(org).find((item) => item.id === key);
     }
     if (!p) throw Error("MISSING");
     if (action === "archive") {
@@ -1001,6 +1023,13 @@ function change(
       return row.id;
     }
     let key = p.id;
+    if (kit) {
+      save("plan", { name: "2D", date: today(), model: kit.model, locked: false });
+      if (!kit.schedule) {
+        check(p);
+        return key;
+      }
+    }
     if (action === "assistantBatch") {
       if (crew || a.profile.role !== "contractor") throw Error("AUTH");
       const q = z
@@ -1254,11 +1283,11 @@ function change(
           category: r.category,
           source: "Template",
         });
-    } else if (action === "schedule") {
+    } else if (action === "schedule" || kit?.schedule) {
       if (of(p, "task").length) throw Error("DUPLICATE");
       const { start, days } = z
         .object({ start: z.iso.date(), days: z.number().int().min(1).max(365) })
-        .parse(data);
+        .parse(kit?.schedule ?? data);
       const at = (n: number) =>
         new Date(Date.parse(start) + n * 86400000).toISOString().slice(0, 10);
       let dependency = "";
