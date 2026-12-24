@@ -1,0 +1,104 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { planRequest, interpretation } from "../domain/agent";
+import { of, today } from "../domain/model";
+import { geometry, review, prayerConflict } from "../domain/plan";
+process.env.BUILDAI_DATA=mkdtempSync(join(tmpdir(),"buildai-agent-"));
+process.env.BUILDAI_DEMO="1";
+delete process.env.BUILDAI_OPENROUTER_KEY;
+delete process.env.OPENROUTER_API_KEY;
+
+test("Spoken measurements and follow-ups refine two checked layouts and a separate sample",()=>{
+ const first=planRequest("नया प्रोजेक्ट ३० बाई ५० में दो कमरे, उत्तर और पार्किंग");
+ assert.ok(first?.brief);
+ assert.equal(first.brief.road,"North");
+ assert.equal(first.brief.parking,true);
+ assert.equal(first.brief.beds,2);
+ const next=planRequest("इसमें एक मंज़िल और जोड़ो",first.brief);
+ assert.ok(next?.brief);
+ assert.equal(next.brief.floors,2);
+ assert.equal(next.brief.stairs,true);
+ assert.equal(next.choices.length,2);
+ for(const {model} of next.choices){
+   assert.equal(model.floors.length,2);
+   assert.ok(!geometry(model)&&!prayerConflict(model));
+   assert.deepEqual(review(model),[]);
+ }
+ const more=planRequest("एक कमरा और जोड़ो और पार्किंग हटाओ", next.brief);
+ assert.equal(more?.brief?.beds,3);
+ assert.equal(more?.brief?.parking,false);
+ const sample=planRequest("random naksha",first.brief);
+ assert.ok(sample?.brief && sample.newSite);
+ assert.notDeepEqual([sample.brief.width,sample.brief.depth],[30,50]);
+ assert.equal(planRequest("25x50 ka 3 BHK naksha",undefined,undefined,{intent:"plan",changes:{beds:1}})?.brief?.beds,3);
+});
+test("Invalid sizes, unmeasured irregular plots, unsupported units and untrusted instructions cannot create drafts",()=>{
+ assert.equal(planRequest("naksha 11x40")?.error,"size");
+ assert.equal(planRequest("30x50 G+4")?.error,"size");
+ assert.equal(planRequest("टेढ़े प्लॉट का नक्शा")?.error,"corners");
+ assert.equal(planRequest("नक्शा 20x40 मीटर")?.error,"unit");
+ assert.equal(planRequest("लेबर का हिसाब"),undefined);
+ assert.equal(interpretation.safeParse({intent:"plan",changes:{beds:2,confirmed:true}}).success,false);
+});
+test("Contractor confirmation creates one draft and schedule atomically, with version checks",async()=>{
+ const {auth,mutate,snapshot}=await import("../server/db");
+ const token=auth("demo",{}).session;
+ const before=snapshot(token);
+ const r=planRequest("नया प्रोजेक्ट 30x50 2 BHK");
+ assert.ok(r?.choices?.[1]);
+ const model=r.choices[1].model;
+ const data={model,customer:"Customer",name:"House",confirmed:true,budget:2000000,schedule:{start:today(),days:6}};
+ const request={action:"agentProject",version:before.version,data};
+ assert.throws(()=>mutate("",request),/AUTH/);
+ for(const values of [{confirmed:false},{schedule:{start:"bad",days:1}},{model:{...model,floors:[model.floors[0].map(r=>({...r,x:0,y:0}))]}}])
+    assert.throws(()=>mutate(token,{...request,data:{...data,...values}}));
+ assert.deepEqual(snapshot(token).clients,before.clients);
+ assert.equal(snapshot(token).version,before.version);
+ const id=mutate(token,request);
+ const current=snapshot(token);
+ const project=current.projects.find(p=>p.id===id);
+ assert.ok(project);
+ assert.equal(of(project,"task").length,10);
+ assert.equal(of(project,"plan").length,1);
+ assert.equal(of(project,"plan")[0].locked,false);
+ assert.equal(current.clients.length,before.clients.length+1);
+ assert.throws(()=>mutate(token,request),/CONFLICT/);
+ assert.equal(snapshot(token).projects.length,before.projects.length+1);
+});
+test("OpenRouter requires explicit consent and an account, uses free routing and never writes records",async(t)=>{
+ const {auth,snapshot}=await import("../server/db");
+ const {agent}=await import("../server/agent");
+ const demo=auth("demo",{}).session;
+ const user=auth("register",{name:"Example",org:"Private org",email:"builder@example.test",password:"sample-test-pwd-12"}).session;
+ const original=snapshot(user);
+ const input={op:"interpret",hi:true,consent:true,text:"घर 30x50 contact 9876543210",context:[{question:"name@example.test",reply:"details"}]};
+ const calls:{url:string,body:string}[]=[];
+ let reply:unknown={intent:"plan",changes:{beds:3}};
+ t.mock.method(globalThis,"fetch",async(url:string,opts:RequestInit)=>{
+   calls.push({url,body:String(opts.body)});
+   return reply?Response.json({choices:[{message:{content:JSON.stringify(reply)}}]}):new Response(null,{status:429});
+ });
+ await assert.rejects(agent("",input),/AUTH/);
+ assert.deepEqual(await agent(user,input),{fallback:true});
+ process.env.BUILDAI_OPENROUTER_KEY="test-only";
+ assert.deepEqual(await agent(demo,input),{fallback:true});
+ await assert.rejects(agent(user,{...input,consent:false}));
+ assert.equal(calls.length,0);
+ assert.deepEqual(await agent(user,input),{interpretation:reply});
+ assert.equal(calls[0].url,"https://openrouter.ai/api/v1/chat/completions");
+ const req=JSON.parse(calls[0].body);
+ assert.equal(req.model,"openrouter/free");
+ assert.deepEqual(req.provider.max_price,{prompt:0,completion:0});
+ assert.equal(req.messages.length,4);
+ assert.doesNotMatch(calls[0].body,/Private org|test-only|9876543210|@example.test/);
+ reply={intent:"plan",action:"agentProject",confirmed:true};
+ assert.deepEqual(await agent(user,input),{fallback:true});
+ reply=null;
+ assert.deepEqual(await agent(user,input),{fallback:true});
+ assert.equal(calls.length,3);
+ assert.equal(snapshot(user).version,original.version);
+ delete process.env.BUILDAI_OPENROUTER_KEY;
+});
