@@ -1,0 +1,102 @@
+dialog.wide:has(.ag){width:min(820px,96vw);max-height:94dvh;overflow:hidden}
+.modalbody:has(>.ag){height:min(880px,92dvh);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.modalbody:has(>.ag) .modalhead{margin:0;padding:12px 20px;border-bottom:1px solid #e8ebec}
+.modalbody:has(>.ag) .modalhead h2{font-size:18px;font-weight:700}
+.modalbody:has(>.ag)>.error{margin:6px 16px}
+.ag{--pine:#116457;--soft:#eef7f4;--line:#e0e7e5;--sub:#51645e;display:flex;flex-direction:column;min-height:0;flex:1;color:#1c322f;line-height:1.55;text-align:left;isolation:isolate}
+.ag small{display:block;font-size:13px;line-height:1.5;color:var(--sub)}
+.ag button,.ag select{color:inherit}
+.ag select{appearance:auto;width:auto;padding:7px 10px;max-width:100%;min-height:40px}
+.ag button:focus-visible{outline:3px solid #268574;outline-offset:1px}
+.ag .btn{white-space:normal;text-align:center;min-height:40px;padding:8px 13px}
+.ag .btn.primary,.ag .agSend{background:var(--pine);border-color:var(--pine);color:white;box-shadow:none}
+.ag .btn.primary:hover,.ag .agSend:hover{background:#0d493f}
+.agBar,.agTools,.agActions,.agData,.agSwitch,.agOptions,.agMini,.agChips,.agMode label,.agPlanHead,.agCheck,.agReply,.agLink{display:flex;align-items:center;gap:9px}
+.agBar{padding:11px 20px;flex-shrink:0}
+.agBar select{max-width:55%;flex:0 1 auto;background:#f6f8f7;border-color:var(--line);font-weight:600}
+.agBar .iconbtn{margin-left:auto}
+.agFeed.chat{position:relative;min-height:0;max-height:none;flex:1;overflow:auto;overscroll-behavior:contain;padding:5px max(22px,5%) 18px;overflow-wrap:anywhere}
+.ag .agFeed svg{color:inherit}
+.agWelcome{text-align:center;max-width:580px;margin:clamp(15px,6vh,70px) auto 10px;color:var(--sub)}
+.ag .agWelcome h2{text-align:center;font-size:clamp(22px,3vw,30px);letter-spacing:-.4px;color:#1c322f;margin:10px auto 4px;line-height:1.38}
+.agMark{display:inline-grid;place-items:center;background:#fff0e6;color:#cf4806;width:48px;height:48px;border-radius:16px}
+.agStarters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:26px}
+.agStarters button{display:grid;align-content:center;gap:5px;background:white;border:1px solid var(--line);border-radius:16px;padding:17px;color:#1c322f}
+.ag .agStarters svg,.ag .agLink{color:var(--pine)}
+.agStarters b{font-size:16px}
+.agStarters small{font-weight:450}
+.agStarters button:hover,.agChips button:hover,.agHistory button:hover,.agMini button:hover{background:var(--soft)}
+.agTurn{padding:10px 0 6px}
+.agBubble{white-space:pre-wrap;margin:0 0 16px auto;width:fit-content;max-width:86%;background:#edf3f1;padding:10px 15px;border-radius:18px 18px 4px 18px}
+.agReply{align-items:flex-start;white-space:pre-wrap;font-size:15px;line-height:1.65}
+.ag .agReply>svg{flex:none;margin-top:3px;color:#d84d0a}
+.agReply>div,.agHistory button,.agPlan>*{min-width:0}
+.agMini{gap:2px;margin-left:20px}
+.agMini button{display:grid;place-items:center;color:var(--sub);width:35px;height:36px;border-radius:10px}
+.agLink{margin:9px 0 0 25px;font-weight:650}
+.agTools,.agData,.agPlanHead{justify-content:space-between}
+.agHistory{display:grid;gap:9px}
+.agHistory .agTools{border-bottom:1px solid var(--line)}
+.agHistory .agTools button:first-child{padding:10px;flex:1;border-radius:9px}
+.agHistory b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.agBottom{padding:7px max(20px,4%) 18px;background:white}
+.agChips{overflow:auto;scrollbar-width:none;margin-bottom:10px}
+.agChips button{font-size:13px;border-radius:20px;border:1px solid var(--line);flex:none;padding:7px 12px}
+.agInput{display:block;padding:10px 11px;border:1px solid #cadad5;border-radius:21px;box-shadow:0 4px 18px #17392e0b}
+.agInput:focus-within{border-color:var(--pine)}
+.ag .agInput textarea{display:block;border:none;box-shadow:none;padding:5px 6px;font-size:16px;height:56px;resize:none}
+.agMode{font-size:13px;color:var(--sub);padding-left:6px}
+.agMode label{gap:5px}
+.ag input[type=checkbox]{min-height:0;width:18px;height:18px;flex:none;accent-color:var(--pine)}
+.agSend{width:38px;height:38px;display:grid;place-items:center;border-radius:50%}
+.ag .agSend:disabled{opacity:1;background:#e0ebe7;color:#516d64}
+.agPlan,.agConfirm{padding:15px;border-radius:18px;border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.agPlanHead,.agActions,.agData{flex-wrap:wrap}
+.agPlanHead span{font-size:13px;color:var(--sub)}
+.agOptions{align-items:stretch}
+.agOptions button{border:1px solid var(--line);border-radius:12px;padding:10px;flex:1;min-width:0}
+.agOptions button b{display:flex;justify-content:space-between;align-items:center}
+.agOptions button[aria-pressed=true]{background:var(--soft);border-color:var(--pine);color:var(--pine)}
+.agSwitch{gap:3px;padding:3px;border-radius:10px;background:#edf3f1}
+.agSwitch button{display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:8px}
+.agSwitch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #20353226}
+.agPaper{border:1px solid var(--line);border-radius:12px;overflow:auto;padding:6px}
+.agPaper .floorSvg{display:block;width:100%;height:auto;max-height:58dvh;margin:auto}
+.agModel{overflow:auto}
+.agModel .mFrame{height:clamp(240px,42dvh,440px)}
+.agModel canvas{width:100%;height:100%;display:block;touch-action:none}
+.agData{font-size:13px}
+.agData strong{color:var(--pine);font-size:15px}
+.agPlan summary{cursor:pointer;font-weight:600;color:var(--pine)}
+.agPlan details .agData{padding:5px 0;border-bottom:1px solid var(--line)}
+.agConfirm{background:#f7faf9;margin-top:3px}
+.agConfirm label{font-weight:540}
+.agCheck input{flex-shrink:0}
+.agConfirm .agActions{justify-content:flex-end}
+.ag .agConfirm p{background:none;margin:0;padding:0;max-width:none}
+@media(max-width:680px){
+ dialog.wide:has(.ag){width:100%;height:96dvh;max-height:96dvh}
+ .modalbody:has(>.ag){height:100%}
+ .modalbody:has(>.ag) .modalhead{padding:8px 14px}
+ .agBar{padding:9px 12px;gap:5px}
+ .agBar select{flex:1}
+ .ag .agBar .btn{padding:7px 10px}
+ .agFeed.chat{padding:4px 14px 12px}
+ .agWelcome{margin-top:clamp(8px,3dvh,26px)}
+ .agStarters{margin-top:17px;gap:8px}
+ .agStarters button{grid-template-columns:1fr;gap:4px;padding:12px}
+ .agStarters b{font-size:14px}
+ .agStarters small{font-size:12px}
+ .agBottom{padding:4px 10px max(10px,env(safe-area-inset-bottom))}
+ .agPlan,.agConfirm{padding:10px;gap:10px}
+ .agPlan .agTools select{max-width:50%}
+ .agOptions button{padding:7px 8px}
+ .agModel .btn{padding:7px;font-size:12px}
+ .agPlanHead{gap:3px 10px}
+}
+@media(max-height:650px){
+ .agWelcome{margin-top:0}
+ .agMark,.agStarters small,.agChips{display:none}
+ .agStarters button{min-height:64px}
+ .agInput textarea{height:44px}
+}

@@ -9,7 +9,7 @@ export default function Client3D({
   level,
   hi,
 }: {
-  d: ReviewData;
+  d: Pick<ReviewData,"model"|"finish"|"rooms">;
   f: number;
   level: (f: number) => void;
   hi: boolean;

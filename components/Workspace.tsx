@@ -1,3 +1,5 @@
+import { useState } from "react";
+import type { Thread } from "./Agent";
 import { DiaryProvider, DiaryCount, FieldNotice } from "./Diary";
 import PlainHelp from "./PlainHelp";
 import dynamic from "next/dynamic";
@@ -30,6 +32,7 @@ const Account = dynamic(() => import("./Dialogs").then((m) => m.Account), {
 const Details = dynamic(() => import("./Project").then((m) => m.Details), {
   loading,
 });
+const Agent = dynamic(() => import("./Agent"), { loading });
 const Studio = dynamic(() => import("./Studio"), { loading });
 function Sidebar() {
   const { state, go, open, l, title, page } = useApp(),
@@ -106,6 +109,7 @@ function Sidebar() {
   );
 }
 function Shell() {
+  const [threads, setThreads] = useState<Thread[]>([]);
   const { l, hi, state, page, go, open, title, modal, p } = useApp();
   const initials = state.user.name
     .split(/\s+/)
@@ -135,10 +139,11 @@ function Shell() {
           {hi && <PlainHelp />}
           <button
             className="assistantbtn"
+            title={l("Ask BuildAI", "BuildAI से पूछें")}
             onClick={() => open({ type: "ask" })}
           >
             <Sparkles size={17} />
-            {l("Ask BuildAI", "BuildAI से पूछें")}
+            {l("BuildAI assistant", "BuildAI साथी")}
           </button>
           <span className="divider" />
           <button className="lang" onClick={() => open({ type: "language" })}>
@@ -221,7 +226,7 @@ function Shell() {
           </button>
         ))}
       </footer>
-      {modal && <Dialogs />}
+      {modal?.type === "ask" ? <Agent threads={threads} update={setThreads} /> : modal && <Dialogs />}
     </>
   );
 }
@@ -230,7 +235,7 @@ export default function Workspace({ done }: { done: () => void }) {
   const { state } = useApp();
   return (
     <DiaryProvider user={state.user.id} done={done}>
-      <Shell />
+      <Shell key={state.user.id} />
     </DiaryProvider>
   );
 }
