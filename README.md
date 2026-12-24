@@ -65,7 +65,7 @@ Hostinger के लिए अलग ZIP है। **HOSTINGER.md** में �
 6. **पेमेंट** में ग्राहक से मिली रकम दर्ज करें। बकाया तय ठेका राशि से मिली रकम घटाकर निकलता है। बिलों का योग अलग दिखता है। **खर्च** में शेष खर्च डालें और बिल संलग्न करें।
 7. **काम** में चरण, तारीख, ज़िम्मेदार व्यक्ति और स्थिति रखें। **साइट प्रोग्रेस** में पूरे घर का प्रतिशत और फोटो अपडेट करें। सबसे हाल की एंट्री लागू रहती है। उससे पहले सभी सक्रिय कार्यों को बराबर भार मिलता है।
 8. **फ़ाइलें और फ़ोटो** में नक्शा, बिल, फोटो और PDF मिलेंगे। एक फ़ाइल अधिकतम 6 MiB हो सकती है। अपलोड की फोटो को ऐप छोटी JPEG प्रति में बदलता है। मूल फाइल का अलग बैकअप रखें।
-9. **BuildAI से पूछें** में पहले साइट चुनें। उदाहरण के लिए “सीमेंट कितना बचा है?”, “इस महीने का खर्च” या “payment pending” लिखें। स्थानीय सहायक दर्ज डेटा पढ़ता है। यह सीमित विषय समझता है और कोई एंट्री नहीं बदलता।
+9. **BuildAI साथी** (फ़ोन पर **BuildAI**) में साइट चुनें और पूछें “सीमेंट कितना बचा है?” या “सभी साइटों का हिसाब”। “500 खर्च और 2000 मिले” जैसी एंट्री पहले जाँचें और फिर मंज़ूरी दें। **अलग नक्शा** में “30x50 का 2 BHK नक्शा बनाओ”, “एक मंज़िल और जोड़ो” और “इसका खर्च बताओ” आज़माएँ। **नमूना नक्शा** से नया माप मिलेगा। अधिकतम दो विकल्पों में से एक चुनें। उसे ड्राफ्ट की तरह सेव करें या नए ग्राहक और वैकल्पिक 10 कामों के साथ प्रोजेक्ट बनाएँ। निर्माण से पहले इंजीनियर की मंज़ूरी लें। इस सत्र की 12 चैट में हर एक के आख़िरी 32 सवाल रहते हैं। पेज रिफ्रेश या लॉगआउट पर बातचीत हट जाती है। सेव किए रिकॉर्ड बने रहते हैं।
 10. प्रोजेक्ट PDF में आंतरिक खर्च भी होते हैं। ग्राहक के साथ साझा करने से पहले जाँचें। प्रोफ़ाइल के **रिकॉर्ड और फ़ाइलें डाउनलोड करें** से JSON, लेनदेन की CSV, इतिहास और अटैचमेंट की ZIP मिलती है। इसमें निजी डेटा है। इसे सुरक्षित रखें।
 
 ## AI तस्वीरें
@@ -231,3 +231,11 @@ The individual /recommend card is disabled by default. The owner can publish a c
 Run tests/siteplus_browser.py for offline money, transfers, supplier grouping and Hindi totals. Run tests/field_browser.py with a simulated speech engine, then tests/diary_browser.py on a production build to check offline restart, local PIN, photo queue and reconnection. Run tests/choices_browser.py and tests/customer_browser.py with URL set to a disposable demo server. This covers customer and visitor browser contexts, QR download, Hindi labels, message and access checks, and callback follow-up.
 
 The local design preview uses a resized copy of [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise), a CC0 environment from Poly Haven. The surroundings are illustrative.
+
+## BuildAI साथी में वैकल्पिक ऑनलाइन AI
+
+- नक्शा, साइट का हिसाब और एंट्री की मंज़ूरी बिना ऑनलाइन AI के काम करते हैं। स्थानीय सहायक सीमित विषय समझता है।
+- [OpenRouter](https://openrouter.ai/keys) की अलग key केवल सर्वर पर `BUILDAI_OPENROUTER_KEY` में रखें। Vercel में Project Settings → Environment Variables → Production के बाद फिर Deploy करें। इसे चैट या कोड में न लिखें। डेमो में ऑनलाइन विकल्प बंद रहता है।
+- ठेकेदार के खाते से **ऑनलाइन AI** चालू करने पर नया लिखा या बोला हुआ सवाल और उसी दौरान हुई पिछली अधिकतम तीन ऑनलाइन बातचीत OpenRouter की सेवा को भेजी जा सकती हैं। निजी जानकारी न लिखें। साइट की बही, अटैचमेंट और स्थानीय जवाब अपने आप नहीं भेजे जाते। माइक के लिए ब्राउज़र अपनी अलग आवाज़ सेवा इस्तेमाल कर सकता है।
+- सर्वर केवल `openrouter/free` का उपयोग करता है। भुगतान वाले मॉडल का विकल्प नहीं है। सीमा पूरी होने, समय लगने या गलत जवाब मिलने पर स्थानीय सुविधा चलेगी। मॉडल को सीधे कोई बदलाव सेव करने का अधिकार नहीं है।
+- अलग डेमो सर्वर पर इंटरफ़ेस की जाँच के लिए `URL=http://127.0.0.1:3000 python3 tests/agent_browser.py` चलाएँ। टेस्ट को Python Playwright और Chromium चाहिए।

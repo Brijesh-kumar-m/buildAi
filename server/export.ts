@@ -15,6 +15,13 @@ function stream(zip: ZipFile) {
 }
 // A fixed list in an owner-only preview avoids packaging local secrets, records or build caches.
 const sourceFiles = [
+  "components/Agent.tsx",
+  "components/AgentPlan.tsx",
+  "domain/agent.ts",
+  "server/agent.ts",
+  "app/agent.css",
+  "tests/agent.test.ts",
+  "tests/agent_browser.py",
   "domain/currency.ts",
   "components/EngineerDrawings.tsx",
   "components/Workspace.tsx",
